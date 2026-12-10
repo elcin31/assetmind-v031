@@ -8,7 +8,7 @@ export function MarketPage() {
   const [error,setError]=useState('');
   const [retry,setRetry]=useState(0);
   useEffect(()=>{
-    const ctrl=new AbortController();setError('');setSeries(null);
+    const ctrl=new AbortController();
     fetch('/api/macro?id='+id,{signal:ctrl.signal}).then(async res=>{
       const data=await res.json();if(!res.ok)throw new Error(data.error);
       if(!ctrl.signal.aborted)setSeries(data);
@@ -18,8 +18,8 @@ export function MarketPage() {
   const active=series?.id===id?series:null;
   const last=active?.points.at(-1);
   const [,label,unit]=marketSeries.find(([key])=>key===id)!;
-  return <section className="card research-page"><header><h2>Индексы и экономика США</h2><label>Ряд FRED <select className="input" value={id} onChange={e=>setId(e.target.value)}>{marketSeries.map(([key,title])=><option key={key} value={key}>{title}</option>)}</select></label></header>
-    {error?<p role="alert">{error} <button className="btn btn-ghost" onClick={()=>setRetry(r=>r+1)}>Повторить</button></p>:!last?<p role="status">Загрузка ряда…</p>:<>
+  return <section className="card research-page"><header><h2>Индексы и экономика США</h2><label>Ряд FRED <select className="input" value={id} onChange={e=>{setSeries(null);setError('');setId(e.target.value)}}>{marketSeries.map(([key,title])=><option key={key} value={key}>{title}</option>)}</select></label></header>
+    {error?<p role="alert">{error} <button className="btn btn-ghost" onClick={()=>{setError('');setRetry(r=>r+1)}}>Повторить</button></p>:!last?<p role="status">Загрузка ряда…</p>:<>
     <h3>{label}</h3><div className="series-value">{number.format(last.value)} <small>{unit}</small></div>
     <p>Период наблюдения {last.date}</p><AnalyticsChart label={label} points={active!.points} format={n=>n==null?'—':number.format(n)}/>
     <p className="caption">Обработано {new Date(active!.updatedAt).toLocaleString('ru-RU')}. Дата публикации отсутствует в CSV источника.</p></>}

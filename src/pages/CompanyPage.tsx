@@ -11,7 +11,6 @@ export function CompanyPage({initialSymbol}:{initialSymbol:string}) {
   useEffect(()=>{
     if(!request.symbol)return;
     const ctrl=new AbortController();
-    setReport(null);setError('');
     fetch('/api/company?symbol='+encodeURIComponent(request.symbol),{signal:ctrl.signal}).then(async res=>{
       const data=await res.json();
       if(!res.ok)throw new Error(data.error);
@@ -20,7 +19,7 @@ export function CompanyPage({initialSymbol}:{initialSymbol:string}) {
     return ()=>ctrl.abort();
   },[request]);
   const periods=report?.[frequency].slice(0,5) ?? [];
-  return <section className="card research-page"><form onSubmit={e=>{e.preventDefault();setRequest({symbol:symbol.trim().toUpperCase()})}}>
+  return <section className="card research-page"><form onSubmit={e=>{e.preventDefault();setReport(null);setError('');setRequest({symbol:symbol.trim().toUpperCase()})}}>
     <label>Тикер эмитента <input className="input" value={symbol} required maxLength={10} placeholder="AAPL" onChange={e=>setSymbol(e.target.value.toUpperCase())}/></label>
     <button className="btn btn-primary">Открыть отчётность</button></form>
     {error ? <p role="alert">{error}</p> : !report ? <p role="status">{request.symbol?'Загрузка отчётности SEC…':'Введите тикер американской компании.'}</p> : <>

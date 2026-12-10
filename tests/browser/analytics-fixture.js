@@ -6,6 +6,7 @@ import { PortfolioScreen } from "../../src/pages/PortfolioScreen";
 import { enrichPositionsWithQuotes } from "../../src/math/pnl";
 import "../../src/index.css";
 import "../../src/auth/auth-integration.css";
+import "../../src/theme/redesign.css";
 const mode = new URLSearchParams(location.search).get("mode");
 const allSymbols = ["AAPL", "MSFT", "NVDA", "AMD", "GOOG", "META", "TSLA"];
 const symbols = mode === "single" ? ["AAPL"] : allSymbols;

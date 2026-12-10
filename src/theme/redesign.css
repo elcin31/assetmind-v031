@@ -200,3 +200,10 @@ td:not(:first-child), th:not(:first-child) { text-align: right; }
 .journal-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:20px}.journal-layout article{margin-top:16px;border-top:1px solid var(--border);overflow-wrap:anywhere}.journal-layout time{font:12px 'IBM Plex Mono',monospace}.decision-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.decision-form label{display:grid;gap:4px;font-size:14px}.decision-form textarea{height:auto;resize:vertical}.app details>summary{cursor:pointer;padding:9px 0}
 @media(max-width:760px){.journal-layout{grid-template-columns:1fr}.app .site-nav{overflow-x:auto;background:var(--surface);backdrop-filter:none;border-radius:0;box-shadow:none}.app .site-nav button{flex:1 0 62px}.app .main-content{min-width:0}}
 @media(max-width:440px){.decision-form{grid-template-columns:1fr}}
+.app .overview-hero{background:#152b3c;color:#f4f2eb;border-radius:0;padding:clamp(20px,3vw,34px);box-shadow:none;border-top:3px solid #b29861}
+.app .overview-hero .text-button,.app .overview-hero .eyebrow,.app .overview-hero span,.app .overview-hero .caption{color:#d8d6cd}
+.app .overview-hero .positive{color:#98d9b8}.app .overview-hero .negative{color:#ffb5ad}
+.app .overview-value{font:500 clamp(30px,3.8vw,52px)/1.15 'IBM Plex Mono',monospace;letter-spacing:-.06em}
+.app .overview-hero-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;border-top:1px solid #5b6971;padding-top:16px;margin-top:18px}.app .overview-hero-actions b{color:inherit;font-family:'IBM Plex Mono',monospace}
+.app .brand-bar{border-bottom:1px solid var(--border)}.app .status-pill{background:transparent;color:var(--text-muted);border:0}.app .overview-page .card{border-top:1px solid var(--border);box-shadow:none}
+@media(max-width:680px){.app .overview-hero-actions{grid-template-columns:repeat(2,minmax(0,1fr))}}

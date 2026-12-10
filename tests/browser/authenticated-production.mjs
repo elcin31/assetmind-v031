@@ -131,16 +131,17 @@ async function cleanupSyntheticData() {
 
 try {
   await page.goto(base.href, { waitUntil: 'domcontentloaded' });
-  await page.getByRole('heading', { name: 'Sign in', exact: true }).waitFor({ timeout: 30_000 });
+  await page.getByRole('heading', { name: 'Вход в портфель', exact: true }).waitFor({ timeout: 30_000 });
   await page.getByLabel('Email', { exact: true }).fill(email);
-  await page.getByLabel('Password', { exact: true }).fill(password);
-  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await page.getByRole('button', {name:'По паролю'}).click();
+  await page.getByLabel('Пароль', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Войти', exact: true }).click();
   await waitForPortfolio();
 
   // Session restoration after a hard reload.
   await page.reload({ waitUntil: 'domcontentloaded' });
   await waitForPortfolio();
-  assert.equal(await page.getByRole('heading', { name: 'Sign in', exact: true }).count(), 0, 'session restored after reload');
+  assert.equal(await page.getByRole('heading', { name: 'Вход в портфель', exact: true }).count(), 0, 'session restored after reload');
 
   // Risk Horizon persistence. Preserve and restore the account's original value.
   await openLabRisk();
@@ -231,9 +232,9 @@ try {
 
   // Sign out and prove the session is actually cleared.
   await page.getByRole('button', { name: 'Выйти', exact: true }).click();
-  await page.getByRole('heading', { name: 'Sign in', exact: true }).waitFor({ timeout: 20_000 });
+  await page.getByRole('heading', { name: 'Вход в портфель', exact: true }).waitFor({ timeout: 20_000 });
   await page.reload({ waitUntil: 'domcontentloaded' });
-  await page.getByRole('heading', { name: 'Sign in', exact: true }).waitFor({ timeout: 20_000 });
+  await page.getByRole('heading', { name: 'Вход в портфель', exact: true }).waitFor({ timeout: 20_000 });
 
   assert.deepEqual(consoleErrors, [], `browser console errors: ${consoleErrors.join('\n')}`);
   assert.deepEqual(failedRequests, [], `unexpected failed requests: ${failedRequests.join('\n')}`);
