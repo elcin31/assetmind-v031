@@ -1,3 +1,4 @@
+import { CompanyPage } from './CompanyPage';
 import { OverviewPage } from './OverviewPage';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import type { PortfolioSnapshot } from '../types';
@@ -16,12 +17,13 @@ import { trackEvent } from '../analytics/events';
 
 const Laboratory = lazy(() => import('../components/Laboratory').then((module) => ({ default: module.Laboratory })));
 
-type Tab = 'overview' | 'holdings' | 'xray' | 'lab' | 'planning' | 'trade';
+type Tab = 'overview' | 'holdings' | 'xray' | 'lab' | 'planning' | 'trade' | 'companies';
 const tabs: { id: Tab; label: string; path: string }[] = [
   { id: 'overview', label: 'Обзор', path: 'M3 10 12 3l9 7v11h-6v-7H9v7H3Z' },
   { id: 'holdings', label: 'Портфель', path: 'M4 21V11h4v10M10 21V3h4v18M16 21V7h4v14' },
   { id: 'xray', label: 'X-Ray', path: 'M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Zm10-3a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z' },
   { id: 'lab', label: 'Аналитика', path: 'M9 3h6m-5 0v7L4 20q0 1 2 1h12q2 0 2-1l-6-10V3M7 15h10' },
+  { id: 'companies', label:'Компании', path:'M4 21V4h16v17ZM8 9h8M8 14h8' },
   { id: 'planning', label: 'Стратегия', path: 'M4 4h16v17H4ZM8 9h8M8 13h8M8 17h5' },
 ];
 
@@ -82,6 +84,7 @@ export function PortfolioScreen({ snapshot: s, userId, onRefresh, onSignOut, loa
         {tab !== 'overview' && controller.errors.length > 0 && <div className="notice" role="status">История загружена частично: {controller.errors.join('; ')}. <button className="text-button" onClick={controller.retry}>Повторить загрузку</button></div>}
         {tab === 'overview' && (isDemo ? <><XRayHero empty={s.positions.length === 0} onOpenXray={() => setTab('xray')} onDemo={onDemo} /><section className="card"><h2>Исследуйте демонстрационный портфель</h2><p className="caption">Это пример структуры активов. Денежная стоимость и P&amp;L скрыты; аналитика риска и диверсификации использует текущие рыночные данные и существующие расчёты AssetMind.</p><button className="btn btn-primary" onClick={() => setTab('xray')}>Открыть Portfolio X-Ray</button></section></> : <OverviewPage snapshot={s} controller={controller} onHoldings={() => setTab('holdings')} onTrade={() => setTab('trade')} onAnalytics={() => setTab('xray')} />)}
         {tab === 'holdings' && <>{holdingSymbol && <section className="card"><label className="field-label" htmlFor="chart-asset">Актив для графика</label><select id="chart-asset" className="input" value={holdingSymbol} onChange={e => setChartSymbol(e.target.value)}>{s.positions.map(p => <option key={p.symbol} value={p.symbol}>{p.symbol}</option>)}</select><PriceChart key={holdingSymbol} symbol={holdingSymbol} /></section>}<HoldingsList positions={s.positions} currency={s.portfolio.base_currency} analytics={analytics} benchmark={controller.benchmark} onTrade={() => setTab('trade')} />{s.valuation.complete ? <AllocationCard allocation={s.allocation}/> : <p className="notice">Для распределения нужны котировки всех позиций.</p>}</>}
+        {tab === 'companies' && <CompanyPage initialSymbol={holdingSymbol ?? ''}/>}
         {tab === 'planning' && <PlanningPage snapshot={s} userId={userId} controller={controller} onChanged={afterTransactionChange} onError={setError} />}
         {tab === 'trade' && <><div className="trade-grid"><div className="trade-discovery"><SearchPanel onSelect={r => setSymbol(r.symbol)} />{symbol && <section className="card"><PriceChart key={symbol} symbol={symbol} /></section>}</div><TransactionForm userId={userId} currency={s.portfolio.base_currency} initialSymbol={symbol} existingSymbols={s.positions.map(position => position.symbol)} isPortfolioEmpty={s.transactions.length === 0} onSuccess={() => { setSymbol(null); afterTransactionChange(); }} onError={message => setError(message || null)} /></div><TransactionHistory transactions={s.transactions} userId={userId} currency={s.portfolio.base_currency} onChanged={afterTransactionChange} onError={setError}/><CashLedgerPanel snapshot={s} userId={userId} onChanged={afterTransactionChange} onError={setError}/></>}
         {(tab === 'lab' || tab === 'xray') && <Suspense fallback={<section className="card"><p>Загрузка аналитики…</p></section>}><Laboratory key={tab} initialTab={tab === 'xray' ? 'xray' : 'performance'} snapshot={s} controller={controller} userId={userId} isDemo={isDemo} /></Suspense>}
