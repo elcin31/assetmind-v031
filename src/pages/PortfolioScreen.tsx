@@ -1,3 +1,5 @@
+import { MarketCalendar } from '../components/MarketCalendar';
+import { SectorMarket } from '../components/SectorMarket';
 import { PortfolioFundamentals } from '../components/PortfolioFundamentals';
 import { DecisionJournal } from './DecisionJournal';
 import { definitions } from '../analytics/metricDefinitions';
@@ -93,7 +95,7 @@ export function PortfolioScreen({ snapshot: s, userId, onRefresh, onSignOut, loa
         {tab === 'companies' && <><CompanyPage initialSymbol={company || holdingSymbol || ''}/><PortfolioFundamentals positions={s.positions}/></>}
         {tab === 'journal' && <DecisionJournal userId={userId} transactions={s.transactions} onCompany={ticker=>{setCompany(ticker);setTab('companies')}}/>}
         {tab === 'method' && <section className="card">{Object.entries(definitions).map(([id,[label,formula,note]])=><details key={id}><summary>{label}</summary><code>{formula}</code><p>{note}</p></details>)}</section>}
-        {tab === 'market' && <MarketPage/>}
+        {tab === 'market' && <><MarketPage/><SectorMarket/><MarketCalendar symbols={s.positions.map(p=>p.symbol)}/></>}
         {tab === 'planning' && <PlanningPage snapshot={s} userId={userId} controller={controller} onChanged={afterTransactionChange} onError={setError} />}
         {tab === 'trade' && <><div className="trade-grid"><div className="trade-discovery"><SearchPanel onSelect={r => setSymbol(r.symbol)} />{symbol && <section className="card"><PriceChart key={symbol} symbol={symbol} /></section>}</div><TransactionForm userId={userId} currency={s.portfolio.base_currency} initialSymbol={symbol} existingSymbols={s.positions.map(position => position.symbol)} isPortfolioEmpty={s.transactions.length === 0} onSuccess={() => { setSymbol(null); afterTransactionChange(); }} onError={message => setError(message || null)} /></div><TransactionHistory transactions={s.transactions} userId={userId} currency={s.portfolio.base_currency} onChanged={afterTransactionChange} onError={setError}/><CashLedgerPanel snapshot={s} userId={userId} onChanged={afterTransactionChange} onError={setError}/></>}
         {(tab === 'lab' || tab === 'xray') && <Suspense fallback={<section className="card"><p>Загрузка аналитики…</p></section>}><Laboratory key={tab} initialTab={tab === 'xray' ? 'xray' : 'performance'} snapshot={s} controller={controller} userId={userId} isDemo={isDemo} /></Suspense>}
