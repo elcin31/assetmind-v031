@@ -27,7 +27,7 @@ describe('raw historical valuation data', () => {
             timestamp: [epoch('2026-09-10'), epoch('2026-09-11')],
             indicators: {
               adjclose: [{ adjclose: [98, 99] }],
-              quote: [{ close: [100, 50] }],
+              quote: [{ close: [50, 50] }],
             },
             events: {
               splits: {

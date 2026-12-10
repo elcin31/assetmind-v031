@@ -336,8 +336,13 @@ async function yahooHistory(symbol: string, period: HistoryPeriod): Promise<Hist
   if (!bars.length) {
     throw new MarketDataProviderError('yahoo', 'PROVIDER_EMPTY_HISTORY', `Yahoo returned no usable adjusted daily history for ${symbol}`, { upstreamStatus: response.status, retryable: true });
   }
-  const valuationBars = normalizePriceHistory(rawInput, bounds.lastAllowedDate);
   const splits = normalizeSplits(result?.events?.splits, bounds.lastAllowedDate);
+  // Yahoo Close is split-normalized. Account quantities use the share units
+  // actually held on each date, so restore contemporaneous execution units.
+  const valuationBars = normalizePriceHistory(rawInput.map(bar => ({
+    ...bar,
+    close: splits.reduce((price, split) => split.date > bar.date ? price * split.ratio : price, bar.close),
+  })), bounds.lastAllowedDate);
   return {
     bars,
     valuationBars,
@@ -394,7 +399,7 @@ export async function history(symbol: string, period: HistoryPeriod = '1y'): Pro
   const sym = symbol.trim().toUpperCase();
   if (!sym) throw new MarketDataProviderError('yahoo', 'SYMBOL_NOT_FOUND', 'Missing history symbol', { retryable: false });
 
-  const cacheKey = `${sym}:${period}:yahoo-adjusted-raw-splits-v1`;
+  const cacheKey = `${sym}:${period}:yahoo-adjusted-raw-splits-v2`;
   const cached = readCache(historyCache, cacheKey);
   if (cached !== undefined) return cached;
 
