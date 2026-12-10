@@ -35,7 +35,7 @@ function validTransaction(tx: Transaction, portfolio: Portfolio, ids: Set<string
   if (tx.type === 'SPLIT') {
     return Number.isFinite(tx.split_numerator) && tx.split_numerator > 0 && Number.isFinite(tx.split_denominator) && tx.split_denominator > 0 && tx.split_numerator !== tx.split_denominator;
   }
-  return Number.isFinite(tx.quantity) && tx.quantity > 0 && Number.isFinite(tx.price) && tx.price > 0;
+  return (tx.type === 'BUY' || tx.type === 'SELL') && Number.isFinite(tx.quantity) && tx.quantity > 0 && Number.isFinite(tx.price) && tx.price > 0;
 }
 
 export function validatePortfolio(value: unknown): LocalPortfolio {
@@ -280,7 +280,7 @@ export async function importPortfolio(raw: string, userId: string) {
     for (const source of incoming.transactions) {
       const tx = { ...source, portfolio_id: current.portfolio.id } as Transaction;
       const existing = transactions.get(tx.id);
-      if (existing && JSON.stringify(existing) !== JSON.stringify(tx)) throw new Error('Backup conflicts with an existing transaction. Nothing was changed.');
+      if (existing && JSON.stringify(existing,Object.keys(existing).sort()) !== JSON.stringify(tx,Object.keys(tx).sort())) throw new Error('Backup conflicts with an existing transaction. Nothing was changed.');
       transactions.set(tx.id, tx);
     }
     const next = validatePortfolio({ ...current, transactions: [...transactions.values()] });

@@ -1,3 +1,4 @@
+import { PortfolioFundamentals } from '../components/PortfolioFundamentals';
 import { DecisionJournal } from './DecisionJournal';
 import { definitions } from '../analytics/metricDefinitions';
 import { MarketPage } from './MarketPage';
@@ -89,7 +90,7 @@ export function PortfolioScreen({ snapshot: s, userId, onRefresh, onSignOut, loa
         {tab !== 'overview' && controller.errors.length > 0 && <div className="notice" role="status">История загружена частично: {controller.errors.join('; ')}. <button className="text-button" onClick={controller.retry}>Повторить загрузку</button></div>}
         {tab === 'overview' && (isDemo ? <><XRayHero empty={s.positions.length === 0} onOpenXray={() => setTab('xray')} onDemo={onDemo} /><section className="card"><h2>Исследуйте демонстрационный портфель</h2><p className="caption">Это пример структуры активов. Денежная стоимость и P&amp;L скрыты; аналитика риска и диверсификации использует текущие рыночные данные и существующие расчёты AssetMind.</p><button className="btn btn-primary" onClick={() => setTab('xray')}>Открыть Portfolio X-Ray</button></section></> : <OverviewPage snapshot={s} controller={controller} onHoldings={() => setTab('holdings')} onTrade={() => setTab('trade')} onAnalytics={() => setTab('xray')} />)}
         {tab === 'holdings' && <>{holdingSymbol && <section className="card"><label className="field-label" htmlFor="chart-asset">Актив для графика</label><select id="chart-asset" className="input" value={holdingSymbol} onChange={e => setChartSymbol(e.target.value)}>{s.positions.map(p => <option key={p.symbol} value={p.symbol}>{p.symbol}</option>)}</select><PriceChart key={holdingSymbol} symbol={holdingSymbol} /></section>}<HoldingsList positions={s.positions} currency={s.portfolio.base_currency} analytics={analytics} benchmark={controller.benchmark} onTrade={() => setTab('trade')} />{s.valuation.complete ? <AllocationCard allocation={s.allocation}/> : <p className="notice">Для распределения нужны котировки всех позиций.</p>}</>}
-        {tab === 'companies' && <CompanyPage initialSymbol={company || holdingSymbol || ''}/>}
+        {tab === 'companies' && <><CompanyPage initialSymbol={company || holdingSymbol || ''}/><PortfolioFundamentals positions={s.positions}/></>}
         {tab === 'journal' && <DecisionJournal userId={userId} transactions={s.transactions} onCompany={ticker=>{setCompany(ticker);setTab('companies')}}/>}
         {tab === 'method' && <section className="card">{Object.entries(definitions).map(([id,[label,formula,note]])=><details key={id}><summary>{label}</summary><code>{formula}</code><p>{note}</p></details>)}</section>}
         {tab === 'market' && <MarketPage/>}

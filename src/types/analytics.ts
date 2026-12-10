@@ -7,6 +7,8 @@ export interface DatedReturn {
   value: number;
 }
 export interface PortfolioHistoryPoint {
+  /** Daily currency P&L by security or unassigned cash event. */
+  pnlBySource?: Record<string,number>;
   date: string;
   value: number;
   /** null means unknown, never infer external cash flows from trades. */

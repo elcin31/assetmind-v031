@@ -21,6 +21,7 @@ import { correlation, averageCorrelation } from './correlation';
 import { riskContributions } from './riskContribution';
 import { benchmarkMetrics, alignReturns } from './benchmark';
 import {
+  linkAccountContributions,
   pnlAttribution,
   positionReturn,
   returnAttribution,
@@ -334,9 +335,10 @@ export function calculatePortfolioAnalytics(
   const linked = attributionEligible
     ? returnAttribution(contributionPeriods)
     : null;
-  const contributions = linked
+  const accountAttribution = snapshot.cashEvents ? linkAccountContributions(points) : null;
+  const contributions = accountAttribution?.rows ?? (linked
     ? contributionSymbols.map((symbol, i) => ({ symbol, value: linked[i] }))
-    : [];
+    : []);
 
   const details = Object.fromEntries(
     snapshot.positions.map((p) => {
@@ -398,7 +400,8 @@ export function calculatePortfolioAnalytics(
     rolling,
     pnl,
     contributions,
-    contributionReason: linked
+    contributionSeries: accountAttribution?.series ?? [],
+    contributionReason: linked || accountAttribution
       ? null
       : !first || !last
         ? 'Нет непрерывного return-периода для атрибуции.'

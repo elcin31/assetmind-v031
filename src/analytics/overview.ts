@@ -141,6 +141,8 @@ export function overviewInsights(
       explanation: `Доходность ниже пика выбранного периода на ${pct(Math.abs(dd))}.`,
       metric: pct(dd),
     });
+  const stale=snapshot.positions.filter(p=>p.quoteTimestamp && Date.now()/1000-p.quoteTimestamp>4*86400);
+  if(stale.length) signals.push({id:'stale-quotes',severity:'MEDIUM',title:'Устаревшие котировки',explanation:'Последняя цена старше четырёх календарных дней: '+stale.map(p=>p.symbol).join(', '),metric:String(stale.length)});
   const rank = { HIGH: 0, MEDIUM: 1, LOW: 2 };
   return signals
     .sort((x, y) => rank[x.severity] - rank[y.severity])

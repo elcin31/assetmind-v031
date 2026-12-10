@@ -54,7 +54,7 @@ export function PortfolioHistoryChart({
         reason={c.errors.length ? c.errors.join('; ') : a.history.reason}
       />
       <p className="caption">
-        Фактическая EOD-оценка счёта: reconciled cash + позиции по adjusted close.
+        Фактическая EOD-оценка счёта: reconciled cash + позиции по ценам закрытия в единицах акции соответствующей даты.
         BUY/SELL изменяют состав и cash, но сами по себе не являются внешним
         денежным потоком. ALL: вся доступная API-история, максимум 5 лет. Данные:{' '}
         {a.sample}.
@@ -68,14 +68,14 @@ export function PortfolioHistoryChart({
       )}
       <Formula
         name="История счёта и денежные потоки"
-        formula="qᵢ(t) = Σ BUYᵢ − Σ SELLᵢ; A(t) = Cash(t) + Σqᵢ(t)Pᵢ(t)"
+        formula="A(t) = Cash(t) + Σqᵢ(t)Pᵢ(t)"
       >
         Операции упорядочены по timestamp, created_at, id. Оценка на конец дня
         UTC. BUY уменьшает cash на фактический execution notional, SELL увеличивает
         его; DIVIDEND/FEE отражаются в cash как доход/расход. DEPOSIT/WITHDRAWAL
         являются внешними потоками. Если такой поток попадает между двумя EOD
         оценками, exact TWR для этого интервала не рассчитывается без subperiod
-        valuation в момент потока. Pᵢ(t) — adjusted close соответствующей торговой
+        valuation в момент потока. Pᵢ(t) — цена закрытия в единицах акции соответствующей торговой
         даты, без forward fill и без подстановки нулей. При неполном funding/cash
         ledger фактическая история счёта остаётся недоступной; Current Holdings
         Historical Risk Proxy остаётся отдельной proxy-моделью.

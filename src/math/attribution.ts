@@ -82,3 +82,25 @@ export function positionReturn(
     ? null
     : finite(price / averageCost - 1);
 }
+
+/** Link dated, reconciled dollar contributions using wealth before each return. */
+export function linkAccountContributions(points:import('../types/analytics').PortfolioHistoryPoint[]) {
+  if(points.length<2)return null;
+  let wealth=1;
+  const totals=new Map<string,number>();
+  const series:{date:string;values:Record<string,number>}[]=[];
+  for(let i=1;i<points.length;i++){
+    const current=points[i], previous=points[i-1];
+    if(!current.pnlBySource || current.dailyReturn===null || previous.value<=0)return null;
+    let combined=0;
+    for(const [source,pnl] of Object.entries(current.pnlBySource)){
+      const contribution=pnl/previous.value;
+      combined+=contribution;
+      totals.set(source,(totals.get(source)??0)+wealth*contribution);
+    }
+    if(!Number.isFinite(combined)||Math.abs(combined-current.dailyReturn)>1e-8)return null;
+    wealth*=1+current.dailyReturn;
+    series.push({date:current.date,values:Object.fromEntries(totals)});
+  }
+  return {rows:[...totals].map(([symbol,value])=>({symbol,value})),series};
+}

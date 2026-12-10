@@ -279,3 +279,10 @@ it('links a deposit at a known all-cash valuation before the first purchase', ()
   expect(history.points.map(p=>p.value)).toEqual([100,210]);
   expect(performanceMetrics(history.points).twr).toBeCloseTo(0.05,12);
 });
+
+it('reconciles linked contributions after a fractional sale and a dividend',async()=>{
+ const {linkAccountContributions}=await import('../src/math/attribution');
+ const result=reconstructAccountHistory([trade('buy','2026-01-02','BUY',1,100),trade('sell','2026-01-05','SELL',0.5,110)],
+ [cash('fund','2026-01-02','DEPOSIT',200),{...cash('div','2026-01-06','DIVIDEND',4),symbol:'AAPL'}],histories,'2026-01-06');
+ expect(linkAccountContributions(result.points)?.rows[0].value).toBeCloseTo((10+5.5+4)/200,12);
+});

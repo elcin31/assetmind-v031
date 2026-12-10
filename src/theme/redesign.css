@@ -207,3 +207,5 @@ td:not(:first-child), th:not(:first-child) { text-align: right; }
 .app .overview-hero-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;border-top:1px solid #5b6971;padding-top:16px;margin-top:18px}.app .overview-hero-actions b{color:inherit;font-family:'IBM Plex Mono',monospace}
 .app .brand-bar{border-bottom:1px solid var(--border)}.app .status-pill{background:transparent;color:var(--text-muted);border:0}.app .overview-page .card{border-top:1px solid var(--border);box-shadow:none}
 @media(max-width:680px){.app .overview-hero-actions{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.research-ratios{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}.research-ratios>div{border-top:1px solid var(--border);padding:8px}.research-ratios dd{margin:0;font:18px 'IBM Plex Mono',monospace}
+@media(max-width:760px){.app .site-nav{position:fixed;top:auto;bottom:0;height:auto;align-self:auto}}

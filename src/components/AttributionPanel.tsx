@@ -1,3 +1,4 @@
+import { AnalyticsChart } from './AnalyticsChart';
 import { ResultBridge } from './ResultBridge';
 import { useMemo, useState } from 'react';
 import type { PortfolioAnalytics } from '../math/analytics';
@@ -17,6 +18,8 @@ export function AttributionPanel({
   currency: string;
   positions: Position[]; ledger?:CashLedgerSummary;
 }) {
+  const [source,setSource] = useState('');
+  const activeSource = a.contributions.some(r=>r.symbol===source)?source:a.contributions[0]?.symbol;
   const [sort, setSort] = useState<{ key: SortKey; direction: 1 | -1 }>({ key: 'totalPnL', direction: -1 });
   const money = (value: number | null | undefined) => value == null || !Number.isFinite(value) ? 'Недостаточно данных' : formatCurrency(value, currency);
   const pnlTotals = useMemo(() => {
@@ -70,6 +73,7 @@ export function AttributionPanel({
         </div>
         <ResultBridge realized={pnlTotals.realized} unrealized={pnlTotals.unrealized} ledger={ledger} currency={currency} />
       </section>
+      {activeSource && a.contributionSeries.length>0 && <section className="card"><h2>Накопленный вклад в доходность</h2><label>Источник <select className="input" value={activeSource} onChange={e=>setSource(e.target.value)}>{a.contributions.map(row=><option key={row.symbol}>{row.symbol}</option>)}</select></label><AnalyticsChart label={activeSource} format={pct} points={a.contributionSeries.map(p=>({date:p.date,value:p.values[activeSource]??0}))}/></section>}
       <section className="card attribution-ranking-grid">
         <Ranking title="Top Contributors" rows={contributors} money={money} positive />
         <Ranking title="Top Detractors" rows={detractors} money={money} />

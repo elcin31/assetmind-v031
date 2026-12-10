@@ -59,3 +59,24 @@ export function profitYields(rows:{value:number; earningsYield:number|null; fcfY
   const earnings=aggregate('earningsYield');
   return {earnings,fcf:aggregate('fcfYield'),pe:earnings.value!==null && earnings.value>0 ? 1/earnings.value : null};
 }
+
+export function annualRatios(period:ReportPeriod, previous:ReportPeriod|undefined, marketCap:number|null, financial:boolean) {
+  const v=period.values;
+  const prior=previous && Math.abs(Date.parse(period.start)-Date.parse(previous.end)-86400000)<=7*86400000 ? previous.values : {};
+  const divide=(a:number|undefined|null,b:number|undefined|null)=>a!=null && b!=null && b>0 && Number.isFinite(a/b)?a/b:null;
+  const growth=(a:number|undefined|null,b:number|undefined|null)=>a!=null && b!=null?divide(a-b,b):null;
+  const fcf=(x:ReportPeriod['values'])=>!financial && x.cfo!=null && x.capex!=null?x.cfo-x.capex:null;
+  const average=(a:number|undefined,b:number|undefined)=>a!=null && b!=null?(a+b)/2:null;
+  const freeCash=fcf(v);
+  return {
+    revenueGrowth:growth(v.revenue,prior.revenue),epsGrowth:growth(v.eps,prior.eps),fcfGrowth:growth(freeCash,fcf(prior)),
+    grossMargin:financial?null:divide(v.gross,v.revenue),operatingMargin:financial?null:divide(v.operating,v.revenue),netMargin:divide(v.earnings,v.revenue),
+    roe:divide(v.earnings,average(v.equity,prior.equity)),roa:divide(v.earnings,average(v.assets,prior.assets)),
+    earningsYield:divide(v.earnings,marketCap),fcfYield:divide(freeCash,marketCap),pe:divide(marketCap,v.earnings),pfcf:divide(marketCap,freeCash),
+    dividendYield:divide(v.dividends,marketCap),payout:divide(v.dividends,v.earnings),dilution:growth(v.dilutedShares,prior.dilutedShares),
+    interestCoverage:financial?null:divide(v.operating,v.interest),
+  };
+}
+export const ratioLabels:Record<keyof ReturnType<typeof annualRatios>, string> = {
+  revenueGrowth:'Рост выручки',epsGrowth:'Рост EPS',fcfGrowth:'Рост FCF',grossMargin:'Валовая маржа',operatingMargin:'Операционная маржа',netMargin:'Чистая маржа',roe:'ROE',roa:'ROA',earningsYield:'Earnings Yield',fcfYield:'FCF Yield',pe:'P/E',pfcf:'P/FCF',dividendYield:'Дивидендная доходность',payout:'Коэффициент выплат',dilution:'Изменение разводнённого числа акций',interestCoverage:'Покрытие процентов'
+};

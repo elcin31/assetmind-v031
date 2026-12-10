@@ -227,11 +227,16 @@ export function reconstructAccountHistory(
   let cash = 0;
   let operationIndex = 0;
   let gap = false;
+  let priorPositionValues = new Map<string,number>();
   let pendingExternalFlow = 0;
   let pendingExternalFlowOccurred = false;
 
   for (const date of dates) {
     let traded = false;
+    const movements = new Map<string,number>();
+    function addMovement(source:string,amount:number) {
+      movements.set(source,(movements.get(source) ?? 0)+amount);
+    }
     let segmentStart = points.at(-1)?.value ?? 0;
     let linkedGrowth = 1;
     let flowValuationsKnown = true;
@@ -252,10 +257,13 @@ export function reconstructAccountHistory(
         if (nextQuantity < -EPSILON || !Number.isFinite(nextQuantity)) return empty('Некорректная история: продажа превышает доступную позицию.');
         quantities.set(transaction.symbol, Math.max(0, nextQuantity));
         const notional = transaction.quantity * transaction.price;
-        cash += transaction.type === 'BUY' ? -notional : notional;
+        const proceeds = transaction.type === 'BUY' ? -notional : notional;
+        cash += proceeds;
+        addMovement(transaction.symbol,proceeds);
         traded = true;
       } else {
         const flow = cashDelta(operation.event);
+        if (!flow.externalFlow) addMovement(operation.event.symbol ?? (operation.event.kind==='FEE'?'Комиссии':'Дивиденды'),flow.delta);
         if (flow.externalFlow) {
           if (segmentStart <= EPSILON || [...quantities.values()].some(quantity => quantity > EPSILON)) {
             flowValuationsKnown = false;
@@ -270,13 +278,14 @@ export function reconstructAccountHistory(
       }
     }
 
+    const currentValues = new Map<string,number>();
     let securitiesValue = 0;
     let missing = false;
     for (const [symbol, quantity] of quantities) {
       if (quantity <= EPSILON) continue;
       const price = prices.get(symbol)?.get(date);
       if (price === undefined) { missing = true; missingSymbols.add(symbol); }
-      else securitiesValue += quantity * price;
+      else { currentValues.set(symbol,quantity*price); securitiesValue += quantity * price; }
     }
 
     const value = securitiesValue + cash;
@@ -288,7 +297,15 @@ export function reconstructAccountHistory(
     const segmentReturn = previous && !gap && flowValuationsKnown ? flowAdjustedReturn(segmentStart, value, 0) : null;
     const growth = segmentReturn === null ? null : linkedGrowth * (1 + segmentReturn);
     const dailyReturn = growth !== null && Number.isFinite(growth) ? growth - 1 : null;
+    let pnlBySource:Record<string,number>|undefined;
+    if (previous && !gap && !pendingExternalFlowOccurred) {
+      for (const [symbol,amount] of currentValues) addMovement(symbol,amount);
+      for (const [symbol,amount] of priorPositionValues) addMovement(symbol,-amount);
+      pnlBySource=Object.fromEntries(movements);
+    }
+    priorPositionValues=currentValues;
     points.push({
+      ...(pnlBySource && {pnlBySource}),
       date, value: Math.abs(value) < EPSILON ? 0 : value, traded,
       externalFlow: pendingExternalFlow, externalFlowOccurred: pendingExternalFlowOccurred, dailyReturn,
     });

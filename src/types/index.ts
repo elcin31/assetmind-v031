@@ -82,6 +82,7 @@ export interface Position {
   realizedPnL: number;
   // Enriched after market price:
   marketPrice?: number;
+  quoteTimestamp?: number;
   marketValue?: number;
   unrealizedPnL?: number;
   totalPnL?: number;

@@ -43,7 +43,7 @@ export function enrichPositionsWithQuotes(
 
   const enriched: Position[] = openPositions.map((pos) => {
     const q = quoteMap.get(pos.symbol);
-    const marketPrice = q?.price;
+    const marketPrice = q && Number.isFinite(q.price) && q.price > 0 ? q.price : undefined;
     const marketValue = marketPrice !== undefined
       ? round(pos.quantity * marketPrice)
       : undefined;
@@ -64,6 +64,7 @@ export function enrichPositionsWithQuotes(
     return {
       ...pos,
       marketPrice,
+      quoteTimestamp: q?.timestamp && Number.isFinite(q.timestamp) && q.timestamp>0 ? q.timestamp : undefined,
       marketValue,
       unrealizedPnL: unrlzd,
       totalPnL: total,
