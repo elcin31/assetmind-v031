@@ -269,3 +269,13 @@ it('refuses inventory older than the first actually observed raw-price point', (
   expect(history.missingSymbols).toEqual(['AAPL']);
   expect(history.reason).toContain('старше первой фактически доступной raw-price точки');
 });
+
+it('links a deposit at a known all-cash valuation before the first purchase', () => {
+  const history = reconstructAccountHistory(
+    [trade('buy', '2026-01-05', 'BUY', 1, 100)],
+    [cash('initial','2026-01-02','DEPOSIT',100), cash('second','2026-01-05','DEPOSIT',100)],
+    histories,'2026-01-05',
+  );
+  expect(history.points.map(p=>p.value)).toEqual([100,210]);
+  expect(performanceMetrics(history.points).twr).toBeCloseTo(0.05,12);
+});

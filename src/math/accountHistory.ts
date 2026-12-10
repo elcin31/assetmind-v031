@@ -232,6 +232,9 @@ export function reconstructAccountHistory(
 
   for (const date of dates) {
     let traded = false;
+    let segmentStart = points.at(-1)?.value ?? 0;
+    let linkedGrowth = 1;
+    let flowValuationsKnown = true;
     while (operationIndex < operations.length && operations[operationIndex].day <= date) {
       const operation = operations[operationIndex++];
       if (operation.kind === 'security') {
@@ -253,6 +256,14 @@ export function reconstructAccountHistory(
         traded = true;
       } else {
         const flow = cashDelta(operation.event);
+        if (flow.externalFlow) {
+          if (segmentStart <= EPSILON || [...quantities.values()].some(quantity => quantity > EPSILON)) {
+            flowValuationsKnown = false;
+          } else {
+            linkedGrowth *= cash / segmentStart;
+          }
+          segmentStart = cash + flow.delta;
+        }
         cash += flow.delta;
         pendingExternalFlow += flow.external;
         pendingExternalFlowOccurred ||= flow.externalFlow;
@@ -274,7 +285,9 @@ export function reconstructAccountHistory(
     }
 
     const previous = points.at(-1);
-    const dailyReturn = previous && !gap && !pendingExternalFlowOccurred ? flowAdjustedReturn(previous.value, value, 0) : null;
+    const segmentReturn = previous && !gap && flowValuationsKnown ? flowAdjustedReturn(segmentStart, value, 0) : null;
+    const growth = segmentReturn === null ? null : linkedGrowth * (1 + segmentReturn);
+    const dailyReturn = growth !== null && Number.isFinite(growth) ? growth - 1 : null;
     points.push({
       date, value: Math.abs(value) < EPSILON ? 0 : value, traded,
       externalFlow: pendingExternalFlow, externalFlowOccurred: pendingExternalFlowOccurred, dailyReturn,
