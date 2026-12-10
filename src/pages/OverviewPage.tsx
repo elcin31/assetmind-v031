@@ -81,6 +81,9 @@ export function OverviewPage({
     a.performance.reason ??
     "Недостаточно наблюдений для выбранного периода.";
   const allocation = [...s.allocation].sort((x, y) => y.weight - x.weight);
+  const ledger = s.cashLedger;
+  const netCapital = ledger?.complete ? ledger.deposits - ledger.withdrawals : null;
+  const accountProfit = netCapital !== null && s.accountValue != null ? s.accountValue - netCapital : null;
   const compactAllocation =
     allocation.length <= 4
       ? allocation
@@ -127,7 +130,10 @@ export function OverviewPage({
           </div>
         </div>
         <div className="overview-hero-actions">
-          <div><span>Total P&amp;L · всё время</span><b className={s.valuation.complete ? tone(s.totalPnL) : ""}>{signedMoney(s.valuation.complete ? s.totalPnL : null)}</b></div>
+          <div><span>Общий результат</span><b className={tone(accountProfit)}>{signedMoney(accountProfit)}</b></div>
+          <div><span>Чистые взносы</span><b>{money(netCapital)}</b></div>
+          <div><span>Свободные средства</span><b>{money(ledger?.complete ? ledger.balance : null)}</b></div>
+          <div><span>XIRR</span><b>{pct(s.moneyWeighted?.xirr)}</b></div>
         </div>
       </section>
 

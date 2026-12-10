@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import './index.css';
+import { encodeLedger, decodeLedger } from './storage/ledgerCsv';
 import type { PortfolioSnapshot, Quote } from './types';
 import type { EnrichedPortfolio } from './math/pnl';
 import type { LocalPortfolio } from './storage/portfolio';
@@ -126,16 +127,27 @@ function AuthenticatedAssetMind({ userId, onSignOut }: { userId: string; onSignO
       <p>Полный account backup включает BUY/SELL, cash events, target allocation и настройки аналитики. Импорт работает как merge: существующие записи не удаляются, конфликты блокируются до записи. Старые trades-only backup тоже поддерживаются.</p>
       <div className="backup-actions">
         <button className="btn btn-ghost" disabled={backupBusy} onClick={() => void handleExport()}>{backupBusy ? 'Подготовка…' : 'Экспорт полного backup'}</button>
-        <button className="btn btn-ghost" disabled={backupBusy} onClick={() => fileInput.current?.click()}>Импорт backup</button>
+        <button className="btn btn-ghost" disabled={backupBusy} onClick={() => fileInput.current?.click()}>Импорт JSON или CSV</button>
+        <button className="btn btn-ghost" disabled={!snapshot || backupBusy} onClick={() => {
+          if (!snapshot) return;
+          const url = URL.createObjectURL(new Blob([encodeLedger(snapshot.transactions, snapshot.cashEvents ?? [])], {type:'text/csv;charset=utf-8'}));
+          const link = document.createElement('a');
+          link.href = url; link.download = 'assetmind-operations.csv'; link.click();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }}>Скачать операции CSV</button>
       </div>
       {backupStatus && <p className="caption" role="status">{backupStatus}</p>}
-      <input ref={fileInput} type="file" accept=".json,application/json" hidden aria-label="Import AssetMind account backup" onChange={async event => {
+      <input ref={fileInput} type="file" accept=".json,.csv,application/json,text/csv" hidden aria-label="Import AssetMind account backup" onChange={async event => {
         const file = event.target.files?.[0]; event.target.value = '';
         if (!file) return;
         setBackupBusy(true); setBackupStatus(null); setError(null);
         try {
           if (file.size > 5_000_000) throw new Error('Backup must be smaller than 5 MB.');
-          const result = await importAccountBackup(await file.text(), userId);
+          const raw = await file.text();
+          const isCsv = file.name.toLowerCase().endsWith('.csv');
+          if (isCsv && !snapshot) throw new Error('Дождитесь загрузки портфеля.');
+          const data = isCsv && snapshot ? JSON.stringify(decodeLedger(raw, snapshot.portfolio)) : raw;
+          const result = await importAccountBackup(data, userId, isCsv);
           await loadPortfolio();
           setBackupStatus(result.kind === 'legacy-trades'
             ? `Старый trades backup импортирован: +${result.importedTransactions} операций.`

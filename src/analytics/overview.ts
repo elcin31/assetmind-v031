@@ -31,7 +31,7 @@ export function overviewReadouts(
   const value = snapshot.valuation.complete
     ? isFiniteValue(snapshot.accountValue)
       ? snapshot.accountValue
-      : snapshot.portfolioValue
+      : snapshot.accountValue === undefined && !snapshot.cashLedger ? snapshot.portfolioValue : null
     : null;
   const valueChange =
     first &&

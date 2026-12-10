@@ -195,6 +195,7 @@ async function restorePlanning(
   backup: AccountBackupV1,
   userId: string,
   current: LocalPortfolio,
+  ledgerOnly: boolean,
 ): Promise<number> {
   const planning = await readPlanningState(userId, current.portfolio.id, current.portfolio.base_currency);
   const reservedIds = new Set(current.transactions.map((tx) => tx.id));
@@ -207,6 +208,7 @@ async function restorePlanning(
       const insert = await supabase.from('transactions').insert(plan.missing.map((event) => cashRow(event, userId, current.portfolio.id)));
       if (insert.error) throw new Error(`Cash backup restore failed: ${insert.error.message}`);
     }
+    if (ledgerOnly) return plan.missing.length;
     const target = await supabase.from('portfolios')
       .update({ target_allocation: backup.targetAllocation, updated_at: new Date().toISOString() })
       .eq('id', current.portfolio.id)
@@ -218,7 +220,7 @@ async function restorePlanning(
       portfolioId: current.portfolio.id,
       currency: current.portfolio.base_currency,
       cashEvents: plan.merged,
-      targetAllocation: backup.targetAllocation,
+      targetAllocation: ledgerOnly ? planning.targetAllocation : backup.targetAllocation,
     }));
   }
   return plan.missing.length;
@@ -245,7 +247,7 @@ export async function exportAccountBackup(userId: string) {
   return backup;
 }
 
-export async function importAccountBackup(raw: string, userId: string): Promise<RestoreSummary> {
+export async function importAccountBackup(raw: string, userId: string, ledgerOnly = false): Promise<RestoreSummary> {
   let parsed: unknown;
   try { parsed = JSON.parse(raw); }
   catch { throw new Error('Backup is not valid JSON. Existing data was preserved.'); }
@@ -280,8 +282,8 @@ export async function importAccountBackup(raw: string, userId: string): Promise<
   const beforeTransactions = current.transactions.length;
   await importPortfolio(JSON.stringify({ version: 1, portfolio: backup.portfolio, transactions: backup.transactions }), userId);
   const afterTrades = await readPortfolioSynced(userId);
-  const importedCashEvents = await restorePlanning(backup, userId, afterTrades);
-  await saveAnalyticsPreferences(userId, backup.analyticsPreferences);
+  const importedCashEvents = await restorePlanning(backup, userId, afterTrades, ledgerOnly);
+  if (!ledgerOnly) await saveAnalyticsPreferences(userId, backup.analyticsPreferences);
   if (typeof window !== 'undefined') window.dispatchEvent(new Event('assetmind:changed'));
   return {
     kind: 'account',
