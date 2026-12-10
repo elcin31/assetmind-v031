@@ -12,6 +12,7 @@ export interface AuthContextValue {
   recoveryMode: boolean;
   configurationError: string | null;
   startupError: string | null;
+  sendMagicLink: (email: string) => Promise<void>;
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (email: string, password: string) => Promise<SignUpResult>;
   signOut: () => Promise<void>;

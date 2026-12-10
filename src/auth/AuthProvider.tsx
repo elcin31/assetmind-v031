@@ -135,6 +135,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  const sendMagicLink = useCallback(async (email: string) => {
+    const { error } = await requireSupabase().auth.signInWithOtp({
+      email, options: { emailRedirectTo: window.location.origin + '/', shouldCreateUser: false },
+    });
+    if (error) throw new Error(friendlyAuthError(error, 'Не удалось отправить ссылку для входа.'));
+    setStartupError(null);
+  }, []);
+
   const signIn = useCallback(async (email: string, password: string) => {
     const client = requireSupabase();
     const { error } = await client.auth.signInWithPassword({ email, password });
@@ -192,12 +200,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     recoveryMode,
     configurationError: supabaseConfigurationError,
     startupError,
+    sendMagicLink,
     signIn,
     signUp,
     signOut,
     resetPassword,
     updatePassword,
-  }), [loading, recoveryMode, session, signIn, signOut, signUp, startupError, resetPassword, updatePassword]);
+  }), [loading, recoveryMode, session, sendMagicLink, signIn, signOut, signUp, startupError, resetPassword, updatePassword]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

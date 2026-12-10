@@ -190,3 +190,8 @@ td:not(:first-child), th:not(:first-child) { text-align: right; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+:root:not([data-theme=dark]) {--bg:#F4F2EB;--surface:#fbfaf6;--surface-2:#eceae2;--border:#D8D6CD;--text:#252A2D;--text-muted:#505b62;--accent:#152B3C;--positive:#28745B;--negative:#A5443E;--warning:#785c28}
+:root {--font:'IBM Plex Sans',sans-serif;--radius:2px}
+.app .card,.app .btn,.app .site-nav button {border-radius:2px;box-shadow:none}
+.app h1,.app h2,.app .brand {font-family:'Source Serif 4',Georgia,serif}
+.app td,.app .metric-value {font-family:'IBM Plex Mono',monospace;font-variant-numeric:tabular-nums}

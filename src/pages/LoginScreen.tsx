@@ -3,7 +3,7 @@ import type { FormEvent } from 'react';
 import { useAuth } from '../auth/AuthContext';
 import './LoginScreen.css';
 
-type LoginMode = 'signin' | 'signup' | 'forgot';
+type LoginMode = 'magic' | 'signin' | 'signup' | 'forgot';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MIN_PASSWORD_LENGTH = 8;
@@ -21,7 +21,7 @@ export function AuthLoadingScreen() {
         </span>
         <span className="login-brand-name">ASSETMIND</span>
         <span className="login-loader" aria-hidden="true" />
-        <span className="login-loading-text">Securing your session…</span>
+        <span className="login-loading-text">Проверяем сессию…</span>
       </div>
     </main>
   );
@@ -32,12 +32,13 @@ export function LoginScreen() {
     recoveryMode,
     configurationError,
     startupError,
+    sendMagicLink,
     signIn,
     signUp,
     resetPassword,
     updatePassword,
   } = useAuth();
-  const [mode, setMode] = useState<LoginMode>('signin');
+  const [mode, setMode] = useState<LoginMode>('magic');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -65,7 +66,7 @@ export function LoginScreen() {
 
   const validateEmail = () => {
     if (!EMAIL_PATTERN.test(normalizedEmail)) {
-      setError('Enter a valid email address.');
+      setError('Введите корректный адрес почты.');
       return false;
     }
     return true;
@@ -77,7 +78,7 @@ export function LoginScreen() {
       return false;
     }
     if (password !== confirmPassword) {
-      setError('Passwords do not match.');
+      setError('Пароли должны совпадать.');
       return false;
     }
     return true;
@@ -102,6 +103,16 @@ export function LoginScreen() {
 
     if (!validateEmail()) return;
 
+    if (activeMode === 'magic') {
+      setBusy(true);
+      try {
+        await sendMagicLink(normalizedEmail);
+        setNotice('Проверьте почту и откройте ссылку для входа.');
+      } catch (issue) {
+        setError(messageFromError(issue, 'Не удалось отправить письмо.'));
+      } finally { setBusy(false); }
+      return;
+    }
     if (activeMode === 'forgot') {
       setBusy(true);
       try {
@@ -117,7 +128,7 @@ export function LoginScreen() {
 
     if (activeMode === 'signup' && !validateNewPassword()) return;
     if (activeMode === 'signin' && !password) {
-      setError('Enter your password.');
+      setError('Введите пароль.');
       return;
     }
 
@@ -142,32 +153,31 @@ export function LoginScreen() {
   };
 
   const heading = activeMode === 'signup'
-    ? 'Create account'
+    ? 'Создать аккаунт'
     : activeMode === 'forgot'
-      ? 'Reset password'
+      ? 'Восстановление пароля'
       : activeMode === 'recovery'
-        ? 'Choose a new password'
-        : 'Sign in';
+        ? 'Новый пароль'
+        : 'Вход в портфель';
 
   return (
     <main className="login-shell">
       <section className="login-card" aria-labelledby="login-title">
-        <div className="login-brand" aria-label="AssetMind">
-          <span className="login-brand-mark" aria-hidden="true">
-            <img src="/favicon.svg" alt="" width="28" height="28" />
-          </span>
-          <span className="login-brand-name">ASSETMIND</span>
-          <span className="login-brand-subtitle">Investment Intelligence</span>
-        </div>
-
+        <aside className="folio-cover">
+          <div className="folio-mast">AssetMind <small>3.0</small></div>
+          <div className="folio-seal" aria-hidden="true"><i>A</i></div>
+          <div className="folio-title">Инвестиционный<br/><em>терминал</em></div>
+          <div className="folio-caption">Американские акции и ETF <span>USD</span></div>
+        </aside>
         <div className="login-panel login-panel-enter">
+          {(activeMode === 'signin' || activeMode === 'magic') && <div className="login-tabs">{(['magic', 'signin'] as const).map(method => <button key={method} type="button" aria-pressed={activeMode === method} disabled={busy} onClick={() => switchMode(method)}>{method === 'magic' ? 'По ссылке' : 'По паролю'}</button>)}</div>}
           <h1 id="login-title" className="login-heading">{heading}</h1>
 
           {activeMode === 'forgot' && (
-            <p className="login-intro">Enter the email connected to your account.</p>
+            <p className="login-intro">Введите почту вашего аккаунта.</p>
           )}
           {activeMode === 'recovery' && (
-            <p className="login-intro">Set a new password for your AssetMind account.</p>
+            <p className="login-intro">Задайте новый пароль для аккаунта.</p>
           )}
 
           <form className="login-form" onSubmit={(event) => void handleSubmit(event)} noValidate>
@@ -191,9 +201,9 @@ export function LoginScreen() {
               </div>
             )}
 
-            {activeMode !== 'forgot' && (
+            {activeMode !== 'forgot' && activeMode !== 'magic' && (
               <div className="login-field">
-                <label htmlFor="login-password">{activeMode === 'recovery' ? 'New password' : 'Password'}</label>
+                <label htmlFor="login-password">{activeMode === 'recovery' ? 'Новый пароль' : 'Пароль'}</label>
                 <div className="login-password-wrap">
                   <input
                     id="login-password"
@@ -202,7 +212,7 @@ export function LoginScreen() {
                     autoComplete={activeMode === 'signin' ? 'current-password' : 'new-password'}
                     value={password}
                     onChange={(event) => { setPassword(event.target.value); resetFeedback(); }}
-                    placeholder={activeMode === 'recovery' ? 'New password' : 'Password'}
+                    placeholder={activeMode === 'recovery' ? 'Новый пароль' : 'Пароль'}
                     disabled={disabled}
                     required
                   />
@@ -214,7 +224,7 @@ export function LoginScreen() {
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
                     aria-pressed={showPassword}
                   >
-                    {showPassword ? 'Hide' : 'Show'}
+                    {showPassword ? 'Скрыть' : 'Показать'}
                   </button>
                 </div>
               </div>
@@ -222,7 +232,7 @@ export function LoginScreen() {
 
             {(activeMode === 'signup' || activeMode === 'recovery') && (
               <div className="login-field">
-                <label htmlFor="login-confirm-password">Confirm password</label>
+                <label htmlFor="login-confirm-password">Повторите пароль</label>
                 <input
                   id="login-confirm-password"
                   className="login-input"
@@ -230,7 +240,7 @@ export function LoginScreen() {
                   autoComplete="new-password"
                   value={confirmPassword}
                   onChange={(event) => { setConfirmPassword(event.target.value); resetFeedback(); }}
-                  placeholder="Confirm password"
+                  placeholder="Повторите пароль"
                   disabled={disabled}
                   required
                 />
@@ -239,25 +249,24 @@ export function LoginScreen() {
 
             <button type="submit" className="login-continue" disabled={disabled} aria-busy={busy}>
               {busy && <span className="login-spinner" aria-hidden="true" />}
-              <span>{busy ? 'Please wait…' : activeMode === 'signup' ? 'Create account' : activeMode === 'forgot' ? 'Send reset link' : activeMode === 'recovery' ? 'Update password' : 'Continue'}</span>
+              <span>{busy ? 'Подождите…' : activeMode === 'magic' ? 'Отправить ссылку' : activeMode === 'signup' ? 'Создать аккаунт' : activeMode === 'forgot' ? 'Отправить письмо' : activeMode === 'recovery' ? 'Сохранить пароль' : 'Войти'}</span>
             </button>
           </form>
 
-          {activeMode === 'signin' && (
+          {(activeMode === 'signin' || activeMode === 'magic') && (
             <div className="login-secondary-actions">
-              <button type="button" className="login-link" onClick={() => switchMode('forgot')} disabled={disabled}>Forgot password?</button>
-              <p>New to AssetMind? <button type="button" className="login-link" onClick={() => switchMode('signup')} disabled={disabled}>Create account</button></p>
+              <button type="button" className="login-link" onClick={() => switchMode('forgot')} disabled={disabled}>Забыли пароль?</button>
+              <p>Впервые в AssetMind? <button type="button" className="login-link" onClick={() => switchMode('signup')} disabled={disabled}>Создать аккаунт</button></p>
             </div>
           )}
 
           {activeMode === 'signup' && (
-            <p className="login-secondary-actions">Already have an account? <button type="button" className="login-link" onClick={() => switchMode('signin')} disabled={disabled}>Sign in</button></p>
+            <p className="login-secondary-actions">Уже есть аккаунт? <button type="button" className="login-link" onClick={() => switchMode('signin')} disabled={disabled}>Вход в портфель</button></p>
           )}
 
           {activeMode === 'forgot' && (
-            <button type="button" className="login-back-link" onClick={() => switchMode('signin')} disabled={disabled}>Back to sign in</button>
+            <button type="button" className="login-back-link" onClick={() => switchMode('signin')} disabled={disabled}>Вернуться ко входу</button>
           )}
-        </div>
 
         {(configurationError || error || startupError) && (
           <p className="login-error" role="alert" aria-live="assertive">
@@ -266,7 +275,8 @@ export function LoginScreen() {
         )}
         {notice && <p className="login-notice" role="status" aria-live="polite">{notice}</p>}
 
-        <p className="login-security">Private. Secure.</p>
+        
+        </div>
       </section>
     </main>
   );
