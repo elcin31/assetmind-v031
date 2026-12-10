@@ -195,3 +195,4 @@ td:not(:first-child), th:not(:first-child) { text-align: right; }
 .app .card,.app .btn,.app .site-nav button {border-radius:2px;box-shadow:none}
 .app h1,.app h2,.app .brand {font-family:'Source Serif 4',Georgia,serif}
 .app td,.app .metric-value {font-family:'IBM Plex Mono',monospace;font-variant-numeric:tabular-nums}
+.result-bridge{margin:20px 0 0}.result-bridge figcaption{font-family:'Source Serif 4',serif;font-size:19px;margin-bottom:12px}.result-bridge>div{display:grid;grid-template-columns:minmax(85px,1fr) 2fr auto;align-items:center;gap:12px;padding:7px 0;border-top:1px solid var(--border);font-size:13px}.result-bridge b{font-family:'IBM Plex Mono',monospace}.bridge-track{height:10px;position:relative}.bridge-track i{position:absolute;height:100%}

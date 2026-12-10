@@ -17,7 +17,7 @@ export function BenchmarkSelector({
         value={value}
         onChange={(e) => onChange(e.target.value as BenchmarkSymbol)}
       >
-        {["SPY", "QQQ", "DIA", "IWM"].map((s) => (
+        {["SPY", "QQQ", "DIA", "IWM", "VTI"].map((s) => (
           <option key={s}>{s}</option>
         ))}
       </select>

@@ -368,7 +368,7 @@ export function Laboratory({
           </section>
         </>
       )}
-      {tab === 'attribution' && <AttributionPanel analytics={a} currency={snapshot.portfolio.base_currency} positions={snapshot.positions} />}
+      {tab === 'attribution' && <AttributionPanel ledger={snapshot.cashLedger} analytics={a} currency={snapshot.portfolio.base_currency} positions={snapshot.positions} />}
       {tab === 'scenarios' && <ScenariosPanel snapshot={snapshot} controller={c} weights={scenarioWeights} onWeightsChange={setScenarioWeights} />}
       {tab === 'benchmark' && <BenchmarkPanel controller={c} detailed />}
       {tab !== 'xray' && <LaboratoryDataContext snapshot={snapshot} controller={c} />}

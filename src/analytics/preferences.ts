@@ -19,7 +19,7 @@ export const DEFAULT_ANALYTICS_PREFERENCES: AnalyticsPreferences = {
 
 const periods = new Set<Period>(['1M', '3M', '6M', 'YTD', '1Y', 'ALL']);
 const riskHorizons = new Set<RiskHorizon>(['20D', '60D', '1Y']);
-const benchmarks = new Set<BenchmarkSymbol>(['SPY', 'QQQ', 'DIA', 'IWM']);
+const benchmarks = new Set<BenchmarkSymbol>(['SPY', 'QQQ', 'DIA', 'IWM', 'VTI']);
 
 export function normalizeAnalyticsPreferences(value: unknown): AnalyticsPreferences {
   if (!value || typeof value !== 'object') return DEFAULT_ANALYTICS_PREFERENCES;

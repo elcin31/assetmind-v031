@@ -1,6 +1,7 @@
+import { ResultBridge } from './ResultBridge';
 import { useMemo, useState } from 'react';
 import type { PortfolioAnalytics } from '../math/analytics';
-import type { Position } from '../types';
+import type { Position, CashLedgerSummary } from '../types';
 import { formatCurrency } from '../utils/format';
 import { numeric, pct } from '../utils/analyticsFormat';
 import { Formula } from './AnalyticsMetric';
@@ -10,11 +11,11 @@ type SortKey = 'symbol' | 'marketValue' | 'weight' | 'realizedPnL' | 'unrealized
 export function AttributionPanel({
   analytics: a,
   currency,
-  positions,
+  positions, ledger,
 }: {
   analytics: PortfolioAnalytics;
   currency: string;
-  positions: Position[];
+  positions: Position[]; ledger?:CashLedgerSummary;
 }) {
   const [sort, setSort] = useState<{ key: SortKey; direction: 1 | -1 }>({ key: 'totalPnL', direction: -1 });
   const money = (value: number | null | undefined) => value == null || !Number.isFinite(value) ? 'Недостаточно данных' : formatCurrency(value, currency);
@@ -61,12 +62,13 @@ export function AttributionPanel({
   return (
     <div className="lab-grid attribution-lab">
       <section className="card attribution-overview">
-        <div className="section-heading"><div><h2>Attribution Overview</h2><p className="caption">P&amp;L за всё время операций · Weighted Average Cost.</p></div><span className="tag">Lifetime</span></div>
+        <div className="section-heading"><div><h2>Атрибуция результата</h2><p className="caption">P&amp;L за всё время операций · Weighted Average Cost.</p></div><span className="tag">Lifetime</span></div>
         <div className="analytics-metrics">
           <AttributionMetric label="Total P&amp;L" value={pnlTotals.total} money={money} />
           <AttributionMetric label="Realized P&amp;L" value={pnlTotals.realized} money={money} />
           <AttributionMetric label="Unrealized P&amp;L" value={pnlTotals.unrealized} money={money} />
         </div>
+        <ResultBridge realized={pnlTotals.realized} unrealized={pnlTotals.unrealized} ledger={ledger} currency={currency} />
       </section>
       <section className="card attribution-ranking-grid">
         <Ranking title="Top Contributors" rows={contributors} money={money} positive />
