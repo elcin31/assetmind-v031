@@ -13,3 +13,8 @@ it('excludes future filings and cumulative nine-month revenue from quarters',()=
  ]}}}}};
  expect(financialPeriods(facts,'quarterly','2025-12-01').map(p=>p.values.revenue)).toEqual([20]);
 });
+it('returns unavailable yields for zero coverage and excludes nonpositive P/E',()=>{
+ const empty=profitYields([]);
+ expect(empty.earnings.coverage).toBeNull();
+ expect(profitYields([{value:100,earningsYield:-0.05,fcfYield:null}]).pe).toBeNull();
+});

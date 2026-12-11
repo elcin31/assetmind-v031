@@ -28,6 +28,7 @@ export interface AccountHistoryMarketData {
   splits?: Map<string, StockSplit[]>;
   /** First actually observed raw valuation bar for each symbol. */
   coverageStarts?: Map<string, string>;
+  sessionDates?: string[];
 }
 
 function operationOrder(a: AccountOperation, b: AccountOperation): number {
@@ -113,7 +114,7 @@ export function reconstructAccountHistory(
   });
 
   if (!validDate(asOf)) return empty('Некорректная дата оценки.');
-  if (!transactions.length) return empty('Добавьте первую сделку.');
+  if (!transactions.length && !cashEvents.length) return empty('Добавьте сделку или пополнение.');
 
   const invalidTransaction = transactions.some((transaction) => {
     if (
@@ -135,7 +136,7 @@ export function reconstructAccountHistory(
   const invalidCashEvent = cashEvents.some(
     (event) =>
       !event.id ||
-      !['DEPOSIT', 'WITHDRAWAL', 'DIVIDEND', 'FEE'].includes(event.kind) ||
+      !['DEPOSIT', 'WITHDRAWAL', 'DIVIDEND', 'FEE', 'TAX'].includes(event.kind) ||
       !Number.isFinite(event.amount) || event.amount <= 0 ||
       !Number.isFinite(Date.parse(event.timestamp)) ||
       !Number.isFinite(Date.parse(event.created_at)),
@@ -163,7 +164,7 @@ export function reconstructAccountHistory(
       transaction.type === 'BUY' || transaction.type === 'SELL',
   );
 
-  if (!eligibleTrades.length) return empty('До даты оценки нет сделок.');
+  if (!eligibleTrades.length && !eligibleCashEvents.length) return empty('До даты оценки нет операций.');
 
   const symbols = [...new Set(eligibleTrades.map((transaction) => transaction.symbol))];
   const unavailableRawSymbols = symbols.filter((symbol) => !(histories.get(symbol)?.length));
@@ -194,7 +195,7 @@ export function reconstructAccountHistory(
   if (!ledger.complete) return empty(ledger.reason ?? 'Cash ledger неполный. Добавьте фактические пополнения до соответствующих покупок.');
 
   const prices = new Map<string, Map<string, number>>();
-  const calendar = new Set<string>();
+  const calendar = new Set((marketData.sessionDates ?? []).filter(date=>validDate(date)&&date<=asOf));
   const missingSymbols = new Set<string>();
   for (const symbol of symbols) {
     const map = new Map<string, number>();
@@ -219,7 +220,7 @@ export function reconstructAccountHistory(
     })),
   ].sort(operationOrder);
 
-  const firstOperationDay = operations[0]?.day ?? eligibleTrades[0].day;
+  const firstOperationDay = operations[0].day;
   const dates = [...calendar].filter((date) => date >= firstOperationDay).sort();
   const quantities = new Map<string, number>();
   const points: PortfolioHistoryPoint[] = [];
@@ -263,14 +264,16 @@ export function reconstructAccountHistory(
         traded = true;
       } else {
         const flow = cashDelta(operation.event);
-        if (!flow.externalFlow) addMovement(operation.event.symbol ?? (operation.event.kind==='FEE'?'Комиссии':'Дивиденды'),flow.delta);
+        if (!flow.externalFlow) addMovement(operation.event.symbol ?? (operation.event.kind==='TAX'?'Налоги':operation.event.kind==='FEE'?'Комиссии':'Дивиденды'),flow.delta);
         if (flow.externalFlow) {
-          if (segmentStart <= EPSILON || [...quantities.values()].some(quantity => quantity > EPSILON)) {
+          const cashOnly=![...quantities.values()].some(quantity => quantity > EPSILON);
+          const before=cashOnly ? cash : operation.event.value_before_flow;
+          if (segmentStart <= EPSILON || before===undefined || !Number.isFinite(before) || before<0 || before+flow.delta<0) {
             flowValuationsKnown = false;
           } else {
-            linkedGrowth *= cash / segmentStart;
+            linkedGrowth *= before / segmentStart;
           }
-          segmentStart = cash + flow.delta;
+          segmentStart = (before ?? 0) + flow.delta;
         }
         cash += flow.delta;
         pendingExternalFlow += flow.external;

@@ -5,7 +5,7 @@ import { formatCurrency } from '../utils/format';
 import './core-p1.css';
 
 const labels: Record<CashEventKind, string> = {
-  DEPOSIT: 'Пополнение', WITHDRAWAL: 'Вывод', DIVIDEND: 'Дивиденд', FEE: 'Комиссия',
+  DEPOSIT: 'Пополнение', WITHDRAWAL: 'Вывод', DIVIDEND: 'Дивиденд', FEE: 'Комиссия', TAX:'Налог',
 };
 
 function localNow() {
@@ -25,6 +25,7 @@ export function CashLedgerPanel({ snapshot, userId, onChanged, onError }: {
 }) {
   const events = snapshot.cashEvents ?? [];
   const [kind, setKind] = useState<CashEventKind>('DEPOSIT');
+  const [mark,setMark]=useState('');
   const [amount, setAmount] = useState('');
   const [symbol, setSymbol] = useState('');
   const [timestamp, setTimestamp] = useState(localNow);
@@ -36,10 +37,10 @@ export function CashLedgerPanel({ snapshot, userId, onChanged, onError }: {
   const portfolioId = snapshot.portfolio.id;
 
   const reset = () => {
-    setKind('DEPOSIT'); setAmount(''); setSymbol(''); setTimestamp(localNow()); setEditing(null); requestId.current = null;
+    setMark('');setKind('DEPOSIT'); setAmount(''); setSymbol(''); setTimestamp(localNow()); setEditing(null); requestId.current = null;
   };
   const beginEdit = (event: CashEvent) => {
-    setEditing(event.id); setKind(event.kind); setAmount(String(event.amount)); setSymbol(event.symbol ?? ''); setTimestamp(localDateTime(event.timestamp)); setConfirmDelete(null); requestId.current = null; onError(null);
+    setMark(event.value_before_flow===undefined?'':String(event.value_before_flow));setEditing(event.id); setKind(event.kind); setAmount(String(event.amount)); setSymbol(event.symbol ?? ''); setTimestamp(localDateTime(event.timestamp)); setConfirmDelete(null); requestId.current = null; onError(null);
   };
 
   const submit = async () => {
@@ -51,7 +52,7 @@ export function CashLedgerPanel({ snapshot, userId, onChanged, onError }: {
     }
     setSaving(true); onError(null);
     try {
-      const input = { kind, amount: numericAmount, currency, timestamp: date.toISOString(), ...(normalizedSymbol ? { symbol: normalizedSymbol } : {}) };
+      const input = { kind, ...((kind==='DEPOSIT'||kind==='WITHDRAWAL') && mark.trim() && {value_before_flow:Number(mark)}), amount: numericAmount, currency, timestamp: date.toISOString(), ...(normalizedSymbol ? { symbol: normalizedSymbol } : {}) };
       if (editing) await updateCashEvent(editing, input, userId, portfolioId, currency);
       else {
         requestId.current ??= crypto.randomUUID();
@@ -81,6 +82,7 @@ export function CashLedgerPanel({ snapshot, userId, onChanged, onError }: {
       <div className="cash-form-grid">
         <label>Тип<select className="input" value={kind} onChange={(e) => { setKind(e.target.value as CashEventKind); requestId.current = null; }}>{Object.entries(labels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
         <label>Сумма<input className="input" type="number" min="0.01" step="any" value={amount} onChange={(e) => { setAmount(e.target.value); requestId.current = null; }} placeholder="0.00" /></label>
+        {(kind==='DEPOSIT'||kind==='WITHDRAWAL')&&<label>Стоимость всего счёта перед потоком, USD <small>Из отчёта брокера, при наличии</small><input type="number" step="any" min="0" className="input" value={mark} onChange={e=>{setMark(e.target.value);requestId.current=null}}/></label>}
         <label>Тикер <span className="caption">опционально</span><input className="input" value={symbol} onChange={(e) => { setSymbol(e.target.value.toUpperCase()); requestId.current = null; }} placeholder="AAPL" /></label>
         <label>Дата и время<input className="input" type="datetime-local" value={timestamp} onChange={(e) => { setTimestamp(e.target.value); requestId.current = null; }} /></label>
       </div>

@@ -1,6 +1,5 @@
 import { useEffect, useId, useState } from 'react';
 import type { HistoryBar } from '../types';
-import { TradingViewChart } from './TradingViewChart';
 import { loadHistory } from '../analytics/historyCache';
 import { chartGeometry } from '../utils/priceHistory';
 
@@ -64,7 +63,7 @@ export function PriceChart({ symbol }: { symbol: string }) {
   return (
     <div className="price-chart" aria-busy={!current}>
       <div className="section-heading">
-        <h2>Цена · {symbol}</h2>
+        <h2>Скорректированная цена · {symbol}</h2>
         {last && (
           <span className={change >= 0 ? 'positive' : 'negative'}>
             {change > 0 ? '+' : ''}
@@ -96,7 +95,6 @@ export function PriceChart({ symbol }: { symbol: string }) {
           <p className="caption" role="status">
             {current.error}
           </p>
-          <TradingViewChart key={requestKey} symbol={symbol} period={period} />
           <button
             type="button"
             className="btn btn-ghost"
@@ -113,7 +111,6 @@ export function PriceChart({ symbol }: { symbol: string }) {
           <p className="caption" role="status">
             Недостаточно дневных цен за этот период.
           </p>
-          <TradingViewChart key={requestKey} symbol={symbol} period={period} />
         </div>
       ) : (
         <>

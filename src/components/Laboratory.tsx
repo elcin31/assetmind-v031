@@ -50,6 +50,20 @@ export function Laboratory({
   const [correlationWindow, setCorrelationWindow] = useState<20 | 60 | 252>(20);
   const [scenarioWeights, setScenarioWeights] = useState<(number | null)[] | null>(null);
   const a = c.analytics;
+  const [rfStatus,setRfStatus]=useState('');
+  async function applyTreasuryRate(){
+    const before=a.points[0]?.date ?? new Date().toISOString().slice(0,10);
+    setRfStatus('Загрузка ставки…');
+    try{
+      const response=await fetch('/api/macro?id=DGS3MO&before='+before);
+      if(!response.ok)throw new Error('Для начала периода нет доступного наблюдения FRED.');
+      const observation=(await response.json()).points.at(-1);
+      if(!observation || !Number.isFinite(observation.value))throw new Error('Ставка не опубликована.');
+      const annual=((1+observation.value/400)**4-1)*100;
+      c.setRf(annual);
+      setRfStatus('FRED DGS3MO за '+observation.date+' · '+observation.value+'%. Эффективная ставка при квартальном реинвестировании фиксирована для расчёта.');
+    }catch(error){setRfStatus(error instanceof Error?error.message:'Источник недоступен.');}
+  }
   const sample = `${a.sample} · Rf ${c.rf}% · MAR ${c.mar}%`;
   const providerReason = c.errors.length ? c.errors.join('; ') : null;
   const matrixReason = providerReason ?? a.riskMatrix.reason;
@@ -127,6 +141,7 @@ export function Laboratory({
             }
           />
         </label>
+        <div><button className="btn btn-ghost" onClick={()=>void applyTreasuryRate()}>Взять ставку Treasury 3M</button>{rfStatus&&<p role="status">{rfStatus}</p>}</div>
         <label>
           MAR, % в год
           <input
@@ -160,7 +175,7 @@ export function Laboratory({
           <div className="xray-summary-metrics">
             <XRayMetric label="Total Return / TWR · Actual" value={a.performance.twr} percent reason={a.performance.reason ?? 'Требуется фактическая transaction-aware история.'} formula="TWR = ∏(1 + rₜ) − 1" sample={sample} />
             <XRayMetric label="Volatility · Current Holdings" value={a.proxy.volatility} percent reason={a.proxy.riskWindow.reason ?? (!a.proxy.volatility ? 'Риск текущего состава математически не определён.' : null)} formula="σₚ = √(wᵀΣw) × √252" sample={`${c.riskHorizon} · Current Holdings Risk`} />
-            <XRayMetric label="Sharpe · Current Holdings" value={a.proxy.sharpe} reason={a.proxy.riskWindow.reason ?? (!a.proxy.sharpe ? 'Sharpe не определён при недостаточной или нулевой волатильности.' : null)} formula="(252 × mean(rₚ) − Rf) / σₚ,ann" sample={`${c.riskHorizon} · Current Holdings Risk`} />
+            <XRayMetric label="Sharpe · Current Holdings" value={a.proxy.sharpe} reason={a.proxy.riskWindow.reason ?? (!a.proxy.sharpe ? 'Sharpe не определён при недостаточной или нулевой волатильности.' : null)} formula="252 × mean(rₚ − Rf,d) / σₚ,ann" sample={`${c.riskHorizon} · Current Holdings Risk`} />
             <XRayMetric label="Actual Max Drawdown" value={a.drawdown?.max} percent reason={a.performance.reason ?? a.riskReason ?? 'Для actual drawdown требуется минимум 20 фактических return-интервалов.'} formula="min(Vₜ / max(V₀…Vₜ) − 1)" sample={sample} />
             <XRayMetric label="Portfolio Beta · Current Holdings" value={a.currentBenchmarkRisk.beta} reason={a.currentBenchmarkRisk.observations < 20 ? `Недостаточно общих benchmark интервалов: ${a.currentBenchmarkRisk.observations}/20.` : null} formula="Cov(rₚ,rᵦ) / Var(rᵦ)" sample={`${a.currentBenchmarkRisk.observations} общих интервалов · ${c.benchmark}`} />
             <XRayMetric label="Holdings Proxy Max Drawdown" value={a.proxy.drawdown?.max} percent reason={a.proxy.drawdownReason} formula="min(Vₜ / max(V₀…Vₜ) − 1), V₀ = 100" sample={`${c.riskHorizon} · Current Holdings; не actual drawdown`} />
@@ -264,7 +279,7 @@ export function Laboratory({
           <section className="card">
             <div className="section-heading"><div><h2>Actual Portfolio Risk / Performance</h2><p className="caption">Рассчитано по фактической transaction-aware истории портфеля за выбранный период {c.period}.</p></div><span className="tag">Actual history</span></div>
             {a.riskReason && !c.loading ? <div className="notice actual-risk-empty"><strong>Фактическая история пока недостаточна</strong><span>{a.riskReason} Current Holdings Risk выше рассчитан по историческим данным активов.</span></div> : <div className="analytics-metrics">
-              {(['volatility', 'sharpe', 'sortino', 'calmar', 'var95', 'es95'] as const).map(metric => <AnalyticsMetric key={metric} metric={metric} label={`${metric === 'volatility' ? 'Volatility' : metric === 'sharpe' ? 'Sharpe' : metric === 'sortino' ? 'Sortino' : metric === 'calmar' ? 'Calmar' : metric === 'var95' ? 'VaR 95%' : 'Expected Shortfall 95%'} · Actual`} value={a.risk[metric]} sample={a.riskSample} ratio={['sharpe', 'sortino', 'calmar'].includes(metric)} reason={metric === 'var95' || metric === 'es95' ? a.tailRiskReason : metric === 'sortino' ? a.sortinoReason : metric === 'calmar' ? a.performance.reason ?? a.riskReason : a.riskReason} />)}
+              {(['volatility', 'sharpe', 'sortino', 'calmar', 'var95', 'es95','var99','es99'] as const).map(metric => <AnalyticsMetric key={metric} metric={metric} label={`${metric === 'volatility' ? 'Volatility' : metric === 'sharpe' ? 'Sharpe' : metric === 'sortino' ? 'Sortino' : metric === 'calmar' ? 'Calmar' : metric === 'var95' ? 'VaR 95%' : metric === 'var99' ? 'VaR 99%' : metric === 'es99' ? 'Expected Shortfall 99%' : 'Expected Shortfall 95%'} · Actual`} value={a.risk[metric]} sample={a.riskSample} ratio={['sharpe', 'sortino', 'calmar'].includes(metric)} reason={metric==='var99'||metric==='es99'?'Нужно 250 дневных доходностей счёта.':metric === 'var95' || metric === 'es95' ? a.tailRiskReason : metric === 'sortino' ? a.sortinoReason : metric === 'calmar' ? a.performance.reason ?? a.riskReason : a.riskReason} />)}
               <AnalyticsMetric metric="maxDrawdown" label="Max Drawdown · Actual" value={a.drawdown?.max ?? null} sample={sample} reason={a.performance.reason ?? a.riskReason} />
               <AnalyticsMetric metric="currentDrawdown" label="Current Drawdown · Actual" value={a.drawdown?.current ?? null} sample={sample} reason={a.performance.reason ?? a.riskReason} />
             </div>}
@@ -339,7 +354,7 @@ export function Laboratory({
           <section className="card correlation-explorer">
             <div className="section-heading"><div><h2>Correlation Explorer</h2><p className="caption">Корреляции текущего risk window и rolling pair correlations за доступную историю.</p></div><label>Выбранный актив<select className="input" value={c.selectedCorrelationAsset} onChange={event => { c.setSelectedCorrelationAsset(event.target.value); setSelectedCorrelationPeer(''); }}>{snapshot.positions.map(position => <option key={position.symbol} value={position.symbol}>{position.symbol}</option>)}</select></label></div>
             {!a.matrix || !hasMultipleHoldings ? <p className="notice">{hasMultipleHoldings ? matrixReason : 'Correlation Explorer requires at least two holdings.'}</p> : <>
-              <div className="risk-budget-summary"><div><span>Highest Correlation</span><b>{c.correlationExplorer.highest ? `${c.correlationExplorer.highest.symbol} · ${numeric(c.correlationExplorer.highest.value)}` : 'Недостаточно данных'}</b></div><div><span>Lowest Correlation</span><b>{c.correlationExplorer.lowest ? `${c.correlationExplorer.lowest.symbol} · ${numeric(c.correlationExplorer.lowest.value)}` : 'Недостаточно данных'}</b></div><div><span>Benchmark · {c.benchmark}</span><b>{c.correlationExplorer.benchmark?.value == null ? 'Недостаточно данных' : numeric(c.correlationExplorer.benchmark.value)}</b></div></div>
+              <div className="risk-budget-summary"><div><span>Взвешенная корреляция</span><b>{numeric(a.weightedCorrelation)}</b></div><div><span>Highest Correlation</span><b>{c.correlationExplorer.highest ? `${c.correlationExplorer.highest.symbol} · ${numeric(c.correlationExplorer.highest.value)}` : 'Недостаточно данных'}</b></div><div><span>Lowest Correlation</span><b>{c.correlationExplorer.lowest ? `${c.correlationExplorer.lowest.symbol} · ${numeric(c.correlationExplorer.lowest.value)}` : 'Недостаточно данных'}</b></div><div><span>Benchmark · {c.benchmark}</span><b>{c.correlationExplorer.benchmark?.value == null ? 'Недостаточно данных' : numeric(c.correlationExplorer.benchmark.value)}</b></div></div>
               <div className="table-scroll"><table><thead><tr><th>Пара</th><th>Correlation</th><th>Observations</th><th>Rolling detail</th></tr></thead><tbody>{c.correlationExplorer.rows.map(row => <tr key={row.symbol}><td>{c.selectedCorrelationAsset} / {row.symbol}</td><td>{row.value == null ? 'Недостаточно данных' : numeric(row.value)}</td><td>{row.observations}</td><td><button className="btn btn-ghost" aria-pressed={activeCorrelationPeer === row.symbol || (!activeCorrelationPeer && selectedCorrelationRow?.symbol === row.symbol)} onClick={() => setSelectedCorrelationPeer(row.symbol)}>Открыть</button></td></tr>)}{c.correlationExplorer.benchmark && <tr><td>{c.selectedCorrelationAsset} / {c.benchmark}</td><td>{c.correlationExplorer.benchmark.value == null ? 'Недостаточно данных' : numeric(c.correlationExplorer.benchmark.value)}</td><td>{c.correlationExplorer.benchmark.observations}</td><td><button className="btn btn-ghost" aria-pressed={activeCorrelationPeer === c.benchmark} onClick={() => setSelectedCorrelationPeer(c.benchmark)}>Открыть</button></td></tr>}</tbody></table></div>
               <div className="chart-periods" aria-label="Rolling correlation window">{([20, 60, 252] as const).map(n => <button key={n} aria-pressed={correlationWindow === n} onClick={() => setCorrelationWindow(n)}>{n}D</button>)}</div>
               <AnalyticsChart points={(activeCorrelationPeer === c.benchmark ? c.correlationExplorer.benchmark?.rolling[correlationWindow] ?? [] : selectedCorrelationRow?.rolling[correlationWindow] ?? []).map(point => ({ ...point, caption: `${correlationWindow}D · ${point.observations} observations` }))} label={`Rolling correlation ${c.selectedCorrelationAsset} / ${activeCorrelationPeer || selectedCorrelationRow?.symbol || 'asset'}`} format={numeric} loading={c.loading} reason={`Недостаточно ${correlationWindow} общих последовательных наблюдений для rolling correlation.`} />

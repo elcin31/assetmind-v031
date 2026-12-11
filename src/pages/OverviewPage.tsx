@@ -1,3 +1,4 @@
+import { SectorTable } from '../components/SectorTable';
 import { useState, type ReactNode } from "react";
 import type { PortfolioSnapshot } from "../types";
 import type { AnalyticsController } from "../analytics/usePortfolioAnalytics";
@@ -81,6 +82,10 @@ export function OverviewPage({
     a.performance.reason ??
     "Недостаточно наблюдений для выбранного периода.";
   const allocation = [...s.allocation].sort((x, y) => y.weight - x.weight);
+  const lastValuation = a.history.points.at(-1);
+  const priorValuation = a.history.points.at(-2);
+  const dailyProfit = lastValuation && priorValuation && lastValuation.externalFlow!==null && !a.history.missingDates.some(d=>d>priorValuation.date && d<=lastValuation.date)
+    ? lastValuation.value-priorValuation.value-lastValuation.externalFlow : null;
   const ledger = s.cashLedger;
   const netCapital = ledger?.complete ? ledger.deposits - ledger.withdrawals : null;
   const accountProfit = netCapital !== null && s.accountValue != null ? s.accountValue - netCapital : null;
@@ -117,13 +122,13 @@ export function OverviewPage({
         )}
         <div className="overview-period-result">
           <div>
-            <span>Изменение стоимости · {c.period}</span>
-            <b className={tone(readouts.valueChange)}>
-              {c.loading ? "—" : signedMoney(readouts.valueChange)}
+            <span>Дневной результат {lastValuation ? "· "+lastValuation.date : ""}</span>
+            <b className={tone(dailyProfit)}>
+              {c.loading ? "—" : signedMoney(dailyProfit)}
             </b>
           </div>
           <div>
-            <span>Доходность · {c.period}</span>
+            <span>TWR · {c.period}</span>
             <b className={tone(a.performance.totalReturn)}>
               {c.loading ? "—" : pct(a.performance.totalReturn)}
             </b>
@@ -152,6 +157,7 @@ export function OverviewPage({
         </section>
       )}
 
+      <SectorTable rows={s.valuation.complete?s.allocation.map(p=>({symbol:p.symbol,value:p.marketValue})):[]} currency={s.portfolio.base_currency} valuation title="Секторная структура"/>
       <PortfolioHistoryChart controller={c} currency={s.portfolio.base_currency} />
 
       <section

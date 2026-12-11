@@ -163,11 +163,12 @@ export function minimumVariancePortfolio(
   symbols: string[],
   currentWeights: number[],
   covariance: number[][],
+  maxWeight = 1,
 ): MinimumVarianceResult | null {
   if (!symbols.length || symbols.length !== currentWeights.length || new Set(symbols).size !== symbols.length) return null;
   const current = projectToSimplex(currentWeights);
   if (!current || !validCovariance(covariance, symbols.length)) return null;
-  const optimized = minimumVarianceWeights(covariance, current);
+  const optimized = minimumVarianceWeights(covariance, current, maxWeight);
   if (!optimized) return null;
 
   const currentRisk = riskContributions(symbols, current, covariance);

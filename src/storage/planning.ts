@@ -3,14 +3,14 @@ import type { CashEvent, CashEventKind, TargetAllocation } from '../types';
 import { normalizeTargetAllocation } from '../math/rebalancing';
 import { cloudErrorMessage, requireCloudRow } from './cloudMutation';
 
-const CASH_TYPES: CashEventKind[] = ['DEPOSIT', 'WITHDRAWAL', 'DIVIDEND', 'FEE'];
+const CASH_TYPES: CashEventKind[] = ['DEPOSIT', 'WITHDRAWAL', 'DIVIDEND', 'FEE', 'TAX'];
 
 export interface PlanningState {
   cashEvents: CashEvent[];
   targetAllocation: TargetAllocation[];
 }
 
-export type NewCashEvent = Pick<CashEvent, 'kind' | 'amount' | 'currency' | 'timestamp'> & { symbol?: string };
+export type NewCashEvent = Pick<CashEvent, 'kind' | 'amount' | 'currency' | 'timestamp'> & { symbol?: string;value_before_flow?:number };
 
 interface CloudCashRow {
   transaction_id: string;
@@ -18,6 +18,7 @@ interface CloudCashRow {
   type: CashEventKind;
   symbol: string | null;
   amount: number | string | null;
+  value_before_flow?: number|string|null;
   currency: string;
   executed_at: string;
   recorded_at: string | null;
@@ -93,6 +94,7 @@ function fromCloud(row: CloudCashRow): CashEvent | null {
     id: row.transaction_id,
     portfolio_id: row.portfolio_id,
     kind: row.type,
+    ...(row.value_before_flow!=null && {value_before_flow:Number(row.value_before_flow)}),
     amount,
     currency: row.currency,
     timestamp: row.executed_at,
@@ -115,6 +117,7 @@ function toCloud(event: CashEvent, userId: string) {
     price: null,
     fees: event.kind === 'FEE' ? event.amount : null,
     amount: event.amount,
+    ...(event.value_before_flow!=null && {value_before_flow:event.value_before_flow}),
     currency: event.currency,
     executed_at: event.timestamp,
     recorded_at: event.created_at,
@@ -135,7 +138,7 @@ export async function readPlanningState(userId: string, portfolioId: string, cur
     const [portfolio, events] = await Promise.all([
       supabase.from('portfolios').select('target_allocation').eq('id', portfolioId).eq('user_id', userId).single(),
       supabase.from('transactions')
-        .select('transaction_id,portfolio_id,type,symbol,amount,currency,executed_at,recorded_at,created_at,client_request_id')
+        .select('*')
         .eq('user_id', userId).eq('portfolio_id', portfolioId).in('type', CASH_TYPES)
         .order('executed_at', { ascending: true }).order('recorded_at', { ascending: true }),
     ]);
@@ -156,14 +159,15 @@ export async function readPlanningState(userId: string, portfolioId: string, cur
 
 function normalizeInput(input: NewCashEvent, currency: string): NewCashEvent {
   const symbol = input.symbol?.trim().toUpperCase() || undefined;
+  if (input.value_before_flow!=null && (!['WITHDRAWAL','DEPOSIT'].includes(input.kind) || !Number.isFinite(input.value_before_flow) || input.value_before_flow<0 || (input.kind==='WITHDRAWAL' && input.value_before_flow<input.amount))) throw new Error('Проверьте оценку счёта перед потоком.');
   if (!CASH_TYPES.includes(input.kind) || !Number.isFinite(input.amount) || input.amount <= 0 || input.currency !== currency || !Number.isFinite(Date.parse(input.timestamp)) || (symbol && !/^[A-Z0-9.-]{1,20}$/.test(symbol))) {
     throw new Error('Проверьте тип, сумму, валюту, дату и тикер денежной операции.');
   }
-  return { ...input, symbol };
+  return { ...input, symbol, value_before_flow:input.value_before_flow };
 }
 
 function sameInput(event: CashEvent, input: NewCashEvent) {
-  return event.kind === input.kind && event.amount === input.amount && event.currency === input.currency && event.timestamp === input.timestamp && (event.symbol ?? '') === (input.symbol ?? '');
+  return event.value_before_flow===input.value_before_flow && event.kind === input.kind && event.amount === input.amount && event.currency === input.currency && event.timestamp === input.timestamp && (event.symbol ?? '') === (input.symbol ?? '');
 }
 
 export async function addCashEvent(inputRaw: NewCashEvent, requestId: string, userId: string, portfolioId: string, currency: string) {
@@ -187,7 +191,7 @@ export async function addCashEvent(inputRaw: NewCashEvent, requestId: string, us
       if (result.error) {
         if (result.error.code === '23505') {
           const retry = await supabase.from('transactions')
-            .select('transaction_id,portfolio_id,type,symbol,amount,currency,executed_at,recorded_at,created_at,client_request_id')
+            .select('*')
             .eq('user_id', userId).eq('portfolio_id', portfolioId).eq('client_request_id', requestId).maybeSingle();
           if (!retry.error && retry.data) {
             const remote = fromCloud(retry.data as CloudCashRow);
@@ -212,6 +216,7 @@ export async function updateCashEvent(eventId: string, inputRaw: NewCashEvent, u
     if (supabase) {
       const result = await supabase.from('transactions').update({
         date: updated.timestamp.slice(0, 10), type: updated.kind, symbol: updated.symbol ?? null,
+        ...((state.cashEvents[index].value_before_flow!=null || updated.value_before_flow!=null) && {value_before_flow:updated.value_before_flow??null}),
         amount: updated.amount, fees: updated.kind === 'FEE' ? updated.amount : null,
         currency: updated.currency, executed_at: updated.timestamp,
       }).eq('user_id', userId).eq('portfolio_id', portfolioId).eq('transaction_id', eventId)

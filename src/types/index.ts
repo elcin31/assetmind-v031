@@ -1,5 +1,5 @@
 export type TransactionType = 'BUY' | 'SELL' | 'SPLIT';
-export type CashEventKind = 'DEPOSIT' | 'WITHDRAWAL' | 'DIVIDEND' | 'FEE';
+export type CashEventKind = 'DEPOSIT' | 'WITHDRAWAL' | 'DIVIDEND' | 'FEE' | 'TAX';
 
 interface TransactionBase {
   id: string;
@@ -35,6 +35,7 @@ export interface CashEvent {
   id: string;
   portfolio_id: string;
   kind: CashEventKind;
+  value_before_flow?: number;
   amount: number;
   currency: string;
   timestamp: string;
@@ -58,6 +59,7 @@ export interface CashLedgerSummary {
   withdrawals: number;
   dividends: number;
   fees: number;
+  taxes?: number;
 }
 
 export interface MoneyWeightedMetrics {

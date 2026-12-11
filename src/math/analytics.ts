@@ -17,7 +17,7 @@ import {
   sharpeRatio,
   sortinoRatio,
 } from './ratios';
-import { correlation, averageCorrelation } from './correlation';
+import { correlation, averageCorrelation, weightedCorrelation } from './correlation';
 import { riskContributions } from './riskContribution';
 import { benchmarkMetrics, alignReturns } from './benchmark';
 import {
@@ -96,6 +96,7 @@ export function calculatePortfolioAnalytics(
           ? {
               splits: accountMarketData.splits,
               coverageStarts: accountMarketData.coverageStarts,
+              sessionDates:(clean.get(benchmark)??[]).map(bar=>bar.date),
             }
           : undefined,
       );
@@ -140,6 +141,7 @@ export function calculatePortfolioAnalytics(
     0.95,
     HISTORICAL_TAIL_MIN_OBSERVATIONS,
   );
+  const tail99 = historicalTailRisk(riskValues,0.99,250);
   const dailyMar = annualRateToDaily(mar);
   const risk = {
     volatility: volatility(riskValues),
@@ -148,6 +150,8 @@ export function calculatePortfolioAnalytics(
     sharpe: sharpeRatio(riskValues, rf),
     sortino: sortinoRatio(riskValues, mar),
     calmar: calmarRatio(performance.cagr, drawdown?.max ?? null),
+    var99: tail99?.var ?? null,
+    es99: tail99?.es ?? null,
     var95: tail?.var ?? null,
     es95: tail?.es ?? null,
   };
@@ -389,6 +393,7 @@ export function calculatePortfolioAnalytics(
     riskMatrix,
     matrix,
     currentRisk,
+    weightedCorrelation: matrix && complete ? weightedCorrelation(matrix.correlation,weights) : null,
     averageCorrelation: matrix ? averageCorrelation(matrix.correlation) : null,
     concentration: complete ? concentration(weights) : null,
     concentrationSummary: currentConcentration,

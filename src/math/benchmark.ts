@@ -81,6 +81,8 @@ export function benchmarkMetrics(
   return {
     beta,
     alpha,
+    portfolioVolatility:p.length>=MIN_OBSERVATIONS?volatility(p):null,
+    benchmarkVolatility:b.length>=MIN_OBSERVATIONS?volatility(b):null,
     trackingError: p.length >= MIN_OBSERVATIONS ? trackingError : null,
     informationRatio:
       p.length >= MIN_OBSERVATIONS ? informationRatio : null,

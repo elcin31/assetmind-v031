@@ -56,3 +56,14 @@ export function averageCorrelation(matrix: number[][]): number | null {
   const pairs = matrix.flatMap((row, i) => row.slice(i + 1));
   return pairs.reduce((a, b) => a + b / pairs.length, 0);
 }
+
+export function weightedCorrelation(matrix:number[][], weights:number[]):number|null {
+  if(matrix.length!==weights.length || matrix.some(row=>row.length!==weights.length) || weights.some(w=>!Number.isFinite(w)||w<0))return null;
+  let numerator=0,denominator=0;
+  for(let i=0;i<weights.length;i++)for(let j=i+1;j<weights.length;j++){
+    const pair=weights[i]*weights[j];
+    if(!Number.isFinite(matrix[i][j]) || Math.abs(matrix[i][j])>1+1e-10)return null;
+    numerator+=pair*matrix[i][j];denominator+=pair;
+  }
+  return denominator>0?numerator/denominator:null;
+}

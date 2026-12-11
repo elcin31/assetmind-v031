@@ -617,13 +617,14 @@ export function decisionSummary(
     lines.push("Недостаточно доступных метрик для сравнения влияния сделки.");
   return lines;
 }
-export function planningMinimumVariance(a: PortfolioAnalytics) {
+export function planningMinimumVariance(a: PortfolioAnalytics, maxWeight = 1) {
   const result =
     a.matrix && a.currentRisk
       ? minimumVariancePortfolio(
           a.matrix.symbols,
           a.currentRisk.contributions.map((p) => p.weight),
           a.matrix.covariance,
+          maxWeight,
         )
       : null;
   return {

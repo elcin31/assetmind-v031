@@ -70,7 +70,7 @@ CREATE TABLE IF NOT EXISTS public.transactions (
   transaction_id TEXT NOT NULL,
   date DATE NOT NULL,
   type TEXT NOT NULL
-    CHECK (type IN ('BUY', 'SELL', 'DIVIDEND', 'FEE', 'DEPOSIT', 'WITHDRAWAL', 'SPLIT')),
+    CHECK (type IN ('BUY', 'SELL', 'DIVIDEND', 'FEE', 'DEPOSIT', 'WITHDRAWAL', 'SPLIT','TAX')),
   symbol TEXT,
   quantity NUMERIC,
   price NUMERIC,
@@ -82,6 +82,8 @@ CREATE TABLE IF NOT EXISTS public.transactions (
   executed_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   client_request_id TEXT,
   source TEXT NOT NULL DEFAULT 'manual',
+  value_before_flow NUMERIC,
+  CONSTRAINT transactions_flow_valuation_check CHECK(value_before_flow IS NULL OR (type IN ('DEPOSIT','WITHDRAWAL') AND value_before_flow>=0 AND (type<>'WITHDRAWAL' OR value_before_flow>=amount))),
   split_numerator NUMERIC,
   split_denominator NUMERIC,
   CONSTRAINT uq_portfolio_txid UNIQUE (portfolio_id, transaction_id),
@@ -99,6 +101,7 @@ CREATE TABLE IF NOT EXISTS public.transactions (
       AND price IS NOT NULL AND price > 0
     )
   ),
+  CONSTRAINT transactions_tax_payload_check CHECK (type<>'TAX' OR (amount IS NOT NULL AND amount>0 AND quantity IS NULL AND price IS NULL)),
   CONSTRAINT transactions_cash_payload_check CHECK (
     type NOT IN ('DEPOSIT', 'WITHDRAWAL', 'DIVIDEND', 'FEE')
     OR (amount IS NOT NULL AND amount > 0)
@@ -392,3 +395,25 @@ FOR DELETE TO authenticated
 USING ((SELECT auth.uid()) = user_id);
 
 COMMIT;
+
+begin;
+create table if not exists public.investment_decisions (
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  id uuid not null,
+  decision jsonb not null check (jsonb_typeof(decision) = 'object'
+    and decision ?& array['symbol','date','thesis','id']
+    and decision->>'id' = id::text
+    and length(decision->>'thesis') between 1 and 20000),
+  updated_at timestamptz not null default now(),
+  primary key(user_id,id)
+);
+alter table public.investment_decisions enable row level security;
+revoke all on public.investment_decisions from anon, public;
+grant select,insert,update on public.investment_decisions to authenticated;
+drop policy if exists decisions_owner_select on public.investment_decisions;
+drop policy if exists decisions_owner_insert on public.investment_decisions;
+drop policy if exists decisions_owner_update on public.investment_decisions;
+create policy decisions_owner_select on public.investment_decisions for select to authenticated using(user_id=(select auth.uid()));
+create policy decisions_owner_insert on public.investment_decisions for insert to authenticated with check(user_id=(select auth.uid()));
+create policy decisions_owner_update on public.investment_decisions for update to authenticated using(user_id=(select auth.uid())) with check(user_id=(select auth.uid()));
+commit;

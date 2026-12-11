@@ -1,3 +1,4 @@
+import { SectorTable } from './SectorTable';
 import { AnalyticsChart } from './AnalyticsChart';
 import { ResultBridge } from './ResultBridge';
 import { useMemo, useState } from 'react';
@@ -74,6 +75,7 @@ export function AttributionPanel({
         <ResultBridge realized={pnlTotals.realized} unrealized={pnlTotals.unrealized} ledger={ledger} currency={currency} />
       </section>
       {activeSource && a.contributionSeries.length>0 && <section className="card"><h2>Накопленный вклад в доходность</h2><label>Источник <select className="input" value={activeSource} onChange={e=>setSource(e.target.value)}>{a.contributions.map(row=><option key={row.symbol}>{row.symbol}</option>)}</select></label><AnalyticsChart label={activeSource} format={pct} points={a.contributionSeries.map(p=>({date:p.date,value:p.values[activeSource]??0}))}/></section>}
+      <SectorTable title="Вклад секторов за всё время" currency={currency} valuation={false} rows={a.pnl.every(p=>p.totalPnL!==null)?a.pnl.map(p=>({symbol:p.symbol,value:p.totalPnL!})):[]}/>
       <section className="card attribution-ranking-grid">
         <Ranking title="Top Contributors" rows={contributors} money={money} positive />
         <Ranking title="Top Detractors" rows={detractors} money={money} />

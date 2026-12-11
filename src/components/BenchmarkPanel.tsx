@@ -1,9 +1,10 @@
+import { drawdowns } from '../math/drawdown';
 import type { AnalyticsController } from '../analytics/usePortfolioAnalytics';
 import { BenchmarkSelector } from './BenchmarkSelector';
 import { AnalyticsChart } from './AnalyticsChart';
 import { AnalyticsMetric, Formula } from './AnalyticsMetric';
 import { PortfolioIntelligencePanel } from './PortfolioIntelligencePanel';
-import { numeric } from '../utils/analyticsFormat';
+import { numeric,pct } from '../utils/analyticsFormat';
 import { useState } from 'react';
 
 export function BenchmarkPanel({
@@ -15,6 +16,8 @@ export function BenchmarkPanel({
 }) {
   const [window, setWindow] = useState<20 | 60 | 252>(20);
   const b = c.analytics.benchmark;
+  const accountDrawdown=drawdowns(b.comparison.map(p=>({date:p.date,value:p.portfolio})));
+  const benchmarkDrawdown=drawdowns(b.comparison.map(p=>({date:p.date,value:p.benchmark})));
   const sample = `${b.observations} строго общих интервалов · ${c.analytics.sample} · Rf ${c.rf}%`;
   const providerReason = c.errors.find((message) =>
     message.startsWith(`${c.benchmark}:`),
@@ -103,6 +106,9 @@ export function BenchmarkPanel({
         </Formula>
         {detailed && <section className="benchmark-rolling">
           <div className="section-heading"><div><h3>Rolling market sensitivity</h3><p className="caption">Одинаковые последовательные дневные окна, {c.period}.</p></div><div className="chart-periods" aria-label="Benchmark rolling window">{([20, 60, 252] as const).map(n => <button key={n} aria-pressed={window === n} onClick={() => setWindow(n)}>{n}D</button>)}</div></div>
+          <h3>Риск на общих интервалах</h3><div className="table-scroll"><table><thead><tr><th>Показатель</th><th>Портфель</th><th>{c.benchmark}</th></tr></thead><tbody>
+          <tr><th>Годовая волатильность</th><td>{pct(b.portfolioVolatility)}</td><td>{pct(b.benchmarkVolatility)}</td></tr>
+          <tr><th>Максимальная просадка</th><td>{pct(accountDrawdown?.max)}</td><td>{pct(benchmarkDrawdown?.max)}</td></tr></tbody></table></div>
           <h4>Rolling Beta · {c.benchmark}</h4><AnalyticsChart points={c.analytics.rolling.beta[window].map(point => ({ ...point, caption: `${window}D · ${point.observations} observations` }))} label={`Rolling Beta vs ${c.benchmark}`} format={numeric} loading={c.loading} reason={providerReason ?? `Недостаточно ${window} общих последовательных интервалов.`} />
           <h4>Rolling Correlation · {c.benchmark}</h4><AnalyticsChart points={c.analytics.rolling.correlation[window].map(point => ({ ...point, caption: `${window}D · ${point.observations} observations` }))} label={`Rolling correlation vs ${c.benchmark}`} format={numeric} loading={c.loading} reason={providerReason ?? `Недостаточно ${window} общих последовательных интервалов.`} />
           <Formula name="Rolling market sensitivity" formula="β=Cov(Rₚ,Rᵦ)/Var(Rᵦ); ρ=Corr(Rₚ,Rᵦ)">В каждом окне используются {window} строго общих последовательных доходностей. Для расчёта Beta variance benchmark должна быть ненулевой.</Formula>

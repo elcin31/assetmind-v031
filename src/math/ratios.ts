@@ -11,11 +11,12 @@ import {
 
 export function sharpeRatio(returns: number[], annualRf = 0): number | null {
   if (returns.some((r) => r < -1) || !Number.isFinite(annualRf)) return null;
+  const dailyRf = annualRateToDaily(annualRf);
   const average = mean(returns);
   const sigma = volatility(returns);
-  return average === null || sigma === null
+  return dailyRf === null || average === null || sigma === null
     ? null
-    : safeRatio(average * 252 - annualRf, sigma);
+    : safeRatio((average - dailyRf) * 252, sigma);
 }
 
 export function sortinoRatio(returns: number[], annualMar = 0): number | null {

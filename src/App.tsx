@@ -14,9 +14,7 @@ import { moneyWeightedReturn } from './math/xirr';
 import { getPortfolioStorageKey, readPortfolioSyncedWithStatus } from './storage/portfolio';
 import { readPlanningState } from './storage/planning';
 import { exportAccountBackup, importAccountBackup } from './storage/accountBackup';
-import { buildDemoPortfolio, demoPresets } from './data/demoPortfolios';
 import { trackEvent } from './analytics/events';
-import { activePortfolioSnapshot } from './data/demoPortfolioState';
 
 export default function App() {
   const { user, session, loading, recoveryMode, signOut } = useAuth();
@@ -61,7 +59,6 @@ function AuthenticatedAssetMind({ userId, onSignOut }: { userId: string; onSignO
   const [loading, setLoading] = useState(false);
   const [backupBusy, setBackupBusy] = useState(false);
   const [backupStatus, setBackupStatus] = useState<string | null>(null);
-  const [demoSnapshot, setDemoSnapshot] = useState<PortfolioSnapshot | null>(null);
   const generation = useRef(0);
   const fileInput = useRef<HTMLInputElement>(null);
 
@@ -121,12 +118,11 @@ function AuthenticatedAssetMind({ userId, onSignOut }: { userId: string; onSignO
     finally { setBackupBusy(false); }
   };
 
-  return <div className="app">
-    <details className="backup-panel">
+  const accountControls = <details className="backup-panel">
       <summary>Данные и резервные копии <span>Аккаунт + локальный кэш</span></summary>
-      <p>Полный account backup включает BUY/SELL, cash events, target allocation и настройки аналитики. Импорт работает как merge: существующие записи не удаляются, конфликты блокируются до записи. Старые trades-only backup тоже поддерживаются.</p>
+      <p>JSON содержит сделки, сплиты, денежные события, целевые веса и настройки аналитики. CSV содержит операции. Журнал решений хранится отдельно. При импорте записи объединяются по идентификаторам.</p>
       <div className="backup-actions">
-        <button className="btn btn-ghost" disabled={backupBusy} onClick={() => void handleExport()}>{backupBusy ? 'Подготовка…' : 'Экспорт полного backup'}</button>
+        <button className="btn btn-ghost" disabled={backupBusy} onClick={() => void handleExport()}>{backupBusy ? 'Подготовка…' : 'Скачать резервную копию JSON'}</button>
         <button className="btn btn-ghost" disabled={backupBusy} onClick={() => fileInput.current?.click()}>Импорт JSON или CSV</button>
         <button className="btn btn-ghost" disabled={!snapshot || backupBusy} onClick={() => {
           if (!snapshot) return;
@@ -155,22 +151,10 @@ function AuthenticatedAssetMind({ userId, onSignOut }: { userId: string; onSignO
         } catch (err) { setError(err instanceof Error ? err.message : 'Import failed'); }
         finally { setBackupBusy(false); }
       }} />
-    </details>
+    </details>;
+  return <div className="app">
     {syncWarning && <p className="warning-banner" role="status" aria-live="polite">{syncWarning}</p>}
-    {snapshot ? <PortfolioScreen snapshot={activePortfolioSnapshot(snapshot, demoSnapshot)} userId={userId} isDemo={demoSnapshot !== null} onDemo={async preset => {
-      const definition = demoPresets.find(item => item.id === preset) ?? demoPresets[0];
-      const quotes = new Map<string, Quote>();
-      await Promise.all(Object.keys(definition.weights).map(async symbol => {
-        try {
-          const response = await fetch(`/api/quote?symbol=${encodeURIComponent(symbol)}`, { signal: AbortSignal.timeout(6000) });
-          if (!response.ok) return;
-          const quote = await response.json();
-          if (quote.symbol === symbol && Number.isFinite(quote.price) && quote.price > 0) quotes.set(symbol, quote as Quote);
-        } catch { /* Missing market data stays unavailable in this sample. */ }
-      }));
-      setDemoSnapshot(buildDemoPortfolio(preset, quotes));
-      trackEvent('demo_portfolio_started', { preset }, userId);
-    }} onExitDemo={() => { setDemoSnapshot(null); trackEvent('demo_portfolio_exited', {}, userId); }} onRefresh={() => { void loadPortfolio(); }} onSignOut={onSignOut} loading={loading} setError={setError} error={error} /> :
-      <main className="card"><h1>AssetMind</h1>{error ? <p role="alert">{error}</p> : <p>Loading portfolio…</p>}<button className="btn btn-primary" onClick={() => void loadPortfolio()}>Retry</button></main>}
+    {snapshot ? <PortfolioScreen snapshot={snapshot} accountControls={accountControls} userId={userId} onRefresh={() => { void loadPortfolio(); }} onSignOut={onSignOut} loading={loading} setError={setError} error={error} /> :
+      <main className="card"><h1>AssetMind</h1>{error ? <p role="alert">{error}</p> : <p>Загрузка портфеля…</p>}<button className="btn btn-primary" onClick={() => void loadPortfolio()}>Повторить</button></main>}
   </div>;
 }

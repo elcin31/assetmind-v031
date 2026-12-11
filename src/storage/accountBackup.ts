@@ -17,7 +17,7 @@ import {
 
 const BACKUP_FORMAT = 'assetmind-account-backup';
 const BACKUP_VERSION = 1;
-const CASH_KINDS = new Set(['DEPOSIT', 'WITHDRAWAL', 'DIVIDEND', 'FEE']);
+const CASH_KINDS = new Set(['DEPOSIT', 'WITHDRAWAL', 'DIVIDEND', 'FEE', 'TAX']);
 
 export interface AccountBackupV1 {
   format: typeof BACKUP_FORMAT;
@@ -60,6 +60,7 @@ function normalizeCashEvents(value: unknown, portfolio: Portfolio, transactionRe
     const requestId = event.client_request_id;
     if (
       !id || id.length > 200 || ids.has(id) || event.portfolio_id !== portfolio.id ||
+      (event.value_before_flow!==undefined && (!Number.isFinite(event.value_before_flow)||event.value_before_flow<0||!['DEPOSIT','WITHDRAWAL'].includes(kind)||(kind==='WITHDRAWAL' && event.value_before_flow<amount))) ||
       !CASH_KINDS.has(kind) || !Number.isFinite(amount) || amount <= 0 ||
       event.currency !== portfolio.base_currency || !isDate(event.timestamp) || !isDate(event.created_at) ||
       (symbol !== undefined && !/^[A-Z0-9.-]{1,20}$/.test(symbol)) ||
@@ -70,6 +71,7 @@ function normalizeCashEvents(value: unknown, portfolio: Portfolio, transactionRe
     return {
       id,
       portfolio_id: portfolio.id,
+      ...(event.value_before_flow!==undefined && {value_before_flow:event.value_before_flow}),
       kind: kind as CashEvent['kind'],
       amount,
       currency: portfolio.base_currency,
@@ -130,7 +132,7 @@ export function buildAccountBackup(
 }
 
 function sameCashEvent(a: CashEvent, b: CashEvent) {
-  return a.id === b.id && a.kind === b.kind && a.amount === b.amount && a.currency === b.currency &&
+  return a.value_before_flow===b.value_before_flow && a.id === b.id && a.kind === b.kind && a.amount === b.amount && a.currency === b.currency &&
     a.timestamp === b.timestamp && a.created_at === b.created_at && (a.symbol ?? '') === (b.symbol ?? '') &&
     (a.client_request_id ?? '') === (b.client_request_id ?? '');
 }
@@ -179,6 +181,7 @@ function cashRow(event: CashEvent, userId: string, portfolioId: string) {
     price: null,
     fees: event.kind === 'FEE' ? event.amount : null,
     amount: event.amount,
+    ...(event.value_before_flow!=null && {value_before_flow:event.value_before_flow}),
     currency: event.currency,
     executed_at: event.timestamp,
     recorded_at: event.created_at,

@@ -1,4 +1,4 @@
-import type { Portfolio, TradeTransaction, Transaction } from '../types';
+import type { Portfolio, SplitTransaction, TradeTransaction, Transaction } from '../types';
 import { supabase } from '../auth/supabase';
 import { calculatePositions } from '../math/positions';
 import { cloudErrorMessage, requireCloudRow } from './cloudMutation';
@@ -11,7 +11,7 @@ export interface PortfolioSyncResult {
   source: 'cloud' | 'cache' | 'local';
   warning: string | null;
 }
-export type NewTransaction = Pick<TradeTransaction, 'symbol' | 'type' | 'quantity' | 'price' | 'currency' | 'timestamp'>;
+export type NewTransaction = Pick<TradeTransaction, 'symbol' | 'type' | 'quantity' | 'price' | 'currency' | 'timestamp'> | Pick<SplitTransaction,'type'|'symbol'|'currency'|'timestamp'|'split_numerator'|'split_denominator'>;
 
 interface CloudPortfolioRow { id: string; user_id: string; name: string; base_currency: string; created_at: string }
 interface CloudTradeTransactionRow {
@@ -191,7 +191,9 @@ export async function readPortfolioSynced(userId: string): Promise<LocalPortfoli
 }
 
 function sameTransactionInput(existing: Transaction, input: NewTransaction): boolean {
-  return existing.type !== 'SPLIT' && existing.symbol === input.symbol && existing.type === input.type && existing.quantity === input.quantity && existing.price === input.price && existing.currency === input.currency && existing.timestamp === input.timestamp;
+  if(existing.symbol!==input.symbol || existing.currency!==input.currency || Date.parse(existing.timestamp)!==Date.parse(input.timestamp))return false;
+  if(existing.type==='SPLIT' && input.type==='SPLIT')return existing.split_numerator===input.split_numerator && existing.split_denominator===input.split_denominator;
+  return existing.type!=='SPLIT' && input.type!=='SPLIT' && existing.type===input.type && existing.quantity===input.quantity && existing.price===input.price;
 }
 
 export async function addTransaction(input: NewTransaction, requestId: string, userId: string) {
@@ -203,7 +205,7 @@ export async function addTransaction(input: NewTransaction, requestId: string, u
       return existing;
     }
     const latest = data.transactions.reduce((n, tx) => Math.max(n, Date.parse(tx.created_at)), 0);
-    const tx: TradeTransaction = { ...input, id: crypto.randomUUID(), client_request_id: requestId, portfolio_id: data.portfolio.id, created_at: new Date(Math.max(Date.now(), latest + 1)).toISOString() };
+    const tx: Transaction = { ...input, id: crypto.randomUUID(), client_request_id: requestId, portfolio_id: data.portfolio.id, created_at: new Date(Math.max(Date.now(), latest + 1)).toISOString() };
     const next = validatePortfolio({ ...data, transactions: [...data.transactions, tx] });
     if (supabase) {
       const inserted = await supabase.from('transactions').insert(toCloudTransaction(tx, userId, data.portfolio.id) as never);
@@ -230,12 +232,12 @@ export async function updateTransaction(transactionId: string, input: NewTransac
     const index = data.transactions.findIndex((tx) => tx.id === transactionId);
     if (index < 0) throw new Error('Transaction was not found. Refresh the portfolio and try again.');
     const current = data.transactions[index];
-    if (current.type === 'SPLIT') throw new Error('Stock split editing requires the dedicated corporate-action workflow.');
-    const updated: TradeTransaction = { ...current, ...input, portfolio_id: data.portfolio.id };
+    if ((current.type==='SPLIT') !== (input.type==='SPLIT'))throw new Error('Тип корпоративного действия нельзя заменить сделкой.');
+    const updated: Transaction = {...input,id:current.id,portfolio_id:data.portfolio.id,created_at:current.created_at,client_request_id:current.client_request_id};
     const transactions = [...data.transactions]; transactions[index] = updated;
     const next = validatePortfolio({ ...data, transactions });
     if (supabase) {
-      const result = await supabase.from('transactions').update({ date: updated.timestamp.slice(0, 10), type: updated.type, symbol: updated.symbol, quantity: updated.quantity, price: updated.price, split_numerator: null, split_denominator: null, currency: updated.currency, executed_at: updated.timestamp }).eq('user_id', userId).eq('portfolio_id', data.portfolio.id).eq('transaction_id', transactionId).select('transaction_id').maybeSingle();
+      const result = await supabase.from('transactions').update({ date: updated.timestamp.slice(0, 10), type: updated.type, symbol: updated.symbol, quantity: updated.quantity ?? null, price: updated.price ?? null, split_numerator: updated.split_numerator ?? null, split_denominator: updated.split_denominator ?? null, currency: updated.currency, executed_at: updated.timestamp }).eq('user_id', userId).eq('portfolio_id', data.portfolio.id).eq('transaction_id', transactionId).select('transaction_id').maybeSingle();
       requireCloudRow(result, 'Cloud portfolio sync failed', 'Transaction was not found in cloud. Refresh the portfolio before editing it.');
     }
     writePortfolio(next, userId);

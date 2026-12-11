@@ -88,7 +88,7 @@ export function buildCashLedger(
   const invalidCashEvent = eligibleCashEvents.some(
     (event) =>
       !event.id ||
-      !['DEPOSIT', 'WITHDRAWAL', 'DIVIDEND', 'FEE'].includes(event.kind) ||
+      !['DEPOSIT', 'WITHDRAWAL', 'DIVIDEND', 'FEE', 'TAX'].includes(event.kind) ||
       !Number.isFinite(event.amount) ||
       event.amount <= 0 ||
       !Number.isFinite(Date.parse(event.created_at)) ||
@@ -133,12 +133,14 @@ export function buildCashLedger(
   let withdrawals = 0;
   let dividends = 0;
   let fees = 0;
+  let taxes = 0;
   for (const event of eligibleCashEvents) {
     let delta = 0;
     let external = 0;
     if (event.kind === 'DEPOSIT') { delta = event.amount; external = event.amount; deposits += event.amount; }
     if (event.kind === 'WITHDRAWAL') { delta = -event.amount; external = -event.amount; withdrawals += event.amount; }
     if (event.kind === 'DIVIDEND') { delta = event.amount; dividends += event.amount; }
+    if (event.kind === 'TAX') { delta = -event.amount; taxes += event.amount; }
     if (event.kind === 'FEE') { delta = -event.amount; fees += event.amount; }
     operations.push({
       id: event.id,
@@ -189,6 +191,7 @@ export function buildCashLedger(
     withdrawals: round(withdrawals),
     dividends: round(dividends),
     fees: round(fees),
+    taxes: round(taxes),
     entries,
   };
 }

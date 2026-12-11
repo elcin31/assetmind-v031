@@ -1,3 +1,4 @@
+import { historicalStressWindows } from '../math/historicalStress';
 import { useState } from 'react';
 import type { PortfolioSnapshot } from '../types';
 import type { AnalyticsController } from '../analytics/usePortfolioAnalytics';
@@ -73,10 +74,12 @@ function StressTestPanel({ snapshot }: { snapshot: PortfolioSnapshot }) {
 }
 
 function HistoricalReplayPanel({ snapshot, controller }: { snapshot: PortfolioSnapshot; controller: AnalyticsController }) {
+  const actual = historicalStressWindows(controller.analytics.performance.riskReturns);
   const replay = controller.analytics.historicalReplay;
   const money = (value: number | null | undefined) => value == null || !Number.isFinite(value) ? 'Недостаточно данных' : formatCurrency(value, snapshot.portfolio.base_currency);
   return <div className="lab-grid replay-layout">
-    <section className="card"><div className="section-heading"><div><h2>Current Holdings Historical Scenario Replay</h2><p className="caption">Текущие веса применены к общим историческим доходностям активов.</p></div><span className="tag">Historical scenario · not account return</span></div>
+    <section className="card"><h2>Худшие интервалы фактического счёта</h2><p>Доходности восстановлены из операций и оценок на соответствующую дату.</p>{actual.length?<div className="table-scroll"><table><thead><tr><th>Торговых дней</th><th>Начало</th><th>Конец</th><th>Доходность</th></tr></thead><tbody>{actual.map(row=><tr key={row.window}><td>{row.window}</td><td>{row.startDate}</td><td>{row.endDate}</td><td>{pct(row.return)}</td></tr>)}</tbody></table></div>:<p>Нет непрерывной истории счёта.</p>}</section>
+    <section className="card"><div className="section-heading"><div><h2>Сценарий для текущих позиций</h2><p className="caption">Текущие веса применены к общим историческим доходностям активов.</p></div><span className="tag">Historical scenario · not account return</span></div>
       {!snapshot.valuation.complete && <p className="notice">Точные текущие weights недоступны.</p>}
       {!replay.length && <p className="notice">Нет достаточно длинной общей истории с непрерывными интервалами для replay.</p>}
       {replay.length > 0 && <div className="table-scroll"><table><thead><tr><th>Window</th><th>Worst observed return</th><th>Scenario value change</th><th>Start</th><th>End</th><th>Observations</th></tr></thead><tbody>{replay.map((item) => <tr key={item.window}><th scope="row">{item.window} interval{item.window === 1 ? '' : 's'}</th><td>{pct(item.return)}</td><td>{snapshot.valuation.complete && snapshot.portfolioValue > 0 ? money(snapshot.portfolioValue * item.return) : 'Недостаточно данных'}</td><td>{item.startDate}</td><td>{item.endDate}</td><td>{item.observations}</td></tr>)}</tbody></table></div>}

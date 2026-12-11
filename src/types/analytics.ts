@@ -98,6 +98,8 @@ export interface RiskContribution {
   fraction: number;
 }
 export interface BenchmarkMetrics {
+  portfolioVolatility?: number|null;
+  benchmarkVolatility?: number|null;
   beta: number | null;
   alpha: number | null;
   trackingError: number | null;
@@ -116,7 +118,7 @@ export interface BenchmarkMetrics {
 export interface CashEvent {
   id: string;
   timestamp: string;
-  kind: "DEPOSIT" | "WITHDRAWAL" | "DIVIDEND" | "FEE";
+  kind: "DEPOSIT" | "WITHDRAWAL" | "DIVIDEND" | "FEE" | "TAX";
   amount: number;
   currency: string;
 }

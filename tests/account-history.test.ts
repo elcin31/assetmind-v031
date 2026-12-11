@@ -286,3 +286,22 @@ it('reconciles linked contributions after a fractional sale and a dividend',asyn
  [cash('fund','2026-01-02','DEPOSIT',200),{...cash('div','2026-01-06','DIVIDEND',4),symbol:'AAPL'}],histories,'2026-01-06');
  expect(linkAccountContributions(result.points)?.rows[0].value).toBeCloseTo((10+5.5+4)/200,12);
 });
+
+it('includes tax withholding in performance as an internal expense',()=>{
+ const tax:CashEvent={...cash('tax','2026-01-05','FEE',3),kind:'TAX'};
+ const history=reconstructAccountHistory([trade('buy','2026-01-02','BUY',1,100)],[cash('fund','2026-01-02','DEPOSIT',200),tax],histories,'2026-01-05');
+ expect(history.points.at(-1)?.value).toBe(207);
+ expect(performanceMetrics(history.points).twr).toBeCloseTo(.035);
+});
+
+it('values a cash-only account on observed sessions with deposits and fees',()=>{
+ const history=reconstructAccountHistory([], [cash('d','2026-01-02','DEPOSIT',100),cash('f','2026-01-05','FEE',1)],new Map(),'2026-01-05',{sessionDates:['2026-01-02','2026-01-05']});
+ expect(history.points.map(p=>p.value)).toEqual([100,99]);
+ expect(performanceMetrics(history.points).twr).toBeCloseTo(-.01);
+});
+
+it('links subperiods around a broker-marked deposit while securities are held',()=>{
+ const topUp:CashEvent={...cash('add','2026-01-05','DEPOSIT',50),value_before_flow:105};
+ const history=reconstructAccountHistory([trade('buy','2026-01-02','BUY',1,100)],[cash('fund','2026-01-02','DEPOSIT',100),topUp],histories,'2026-01-05');
+ expect(performanceMetrics(history.points).twr).toBeCloseTo(1.05*(160/155)-1,12);
+});

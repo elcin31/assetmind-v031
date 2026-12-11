@@ -1,3 +1,4 @@
+import { fetchProvider } from './providerTransport.js';
 /**
  * Server-only market data abstraction.
  *
@@ -12,7 +13,7 @@ import { normalizePriceHistory } from '../src/utils/priceHistory.js';
 
 const FINNHUB_BASE = 'https://finnhub.io/api/v1';
 const YAHOO_CHART_BASE = 'https://query1.finance.yahoo.com/v8/finance/chart';
-const PROVIDER_TIMEOUT_MS = 8_000;
+
 const HISTORY_TTL_MS = 15 * 60_000;
 
 interface CacheEntry<T> {
@@ -106,6 +107,7 @@ function readCache<T>(cache: Map<string, CacheEntry<T>>, key: string): T | undef
 }
 
 function writeCache<T>(cache: Map<string, CacheEntry<T>>, key: string, value: T, ttlMs: number): T {
+  if (cache.size >= 300) cache.delete(cache.keys().next().value!);
   cache.set(key, { value, expiresAt: Date.now() + ttlMs });
   return value;
 }
@@ -115,16 +117,7 @@ function finiteNumber(value: unknown): number | null {
 }
 
 async function fetchWithTimeout(url: string): Promise<Response> {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), PROVIDER_TIMEOUT_MS);
-  try {
-    return await fetch(url, {
-      signal: controller.signal,
-      headers: { 'User-Agent': 'AssetMind/0.1 historical-market-data' },
-    });
-  } finally {
-    clearTimeout(timeout);
-  }
+  return fetchProvider(url,{headers:{'User-Agent':'AssetMind/3.0'}});
 }
 
 export async function search(query: string): Promise<SearchResult[]> {

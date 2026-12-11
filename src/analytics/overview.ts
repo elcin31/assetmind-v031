@@ -1,3 +1,4 @@
+import { sectorTotals } from '../math/sectors';
 import type { PortfolioSnapshot } from "../types";
 import type { PortfolioAnalytics } from "../math/analytics";
 import { buildRebalancePlan } from "../math/rebalancing";
@@ -141,6 +142,10 @@ export function overviewInsights(
       explanation: `Доходность ниже пика выбранного периода на ${pct(Math.abs(dd))}.`,
       metric: pct(dd),
     });
+  if(snapshot.valuation.complete && snapshot.allocation.length>1 && snapshot.portfolioValue>0){
+    const concentrated=sectorTotals(snapshot.allocation.map(p=>({symbol:p.symbol,value:p.weight}))).find(([name,weight])=>name!=='Без классификации' && weight>=0.5);
+    if(concentrated) signals.push({id:'sector',severity:'MEDIUM',title:'Секторная концентрация',explanation:concentrated[0]+' составляет '+pct(concentrated[1])+' стоимости бумаг.',metric:pct(concentrated[1])});
+  }
   const stale=snapshot.positions.filter(p=>p.quoteTimestamp && Date.now()/1000-p.quoteTimestamp>4*86400);
   if(stale.length) signals.push({id:'stale-quotes',severity:'MEDIUM',title:'Устаревшие котировки',explanation:'Последняя цена старше четырёх календарных дней: '+stale.map(p=>p.symbol).join(', '),metric:String(stale.length)});
   const rank = { HIGH: 0, MEDIUM: 1, LOW: 2 };

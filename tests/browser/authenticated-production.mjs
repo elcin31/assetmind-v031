@@ -61,6 +61,7 @@ page.on('requestfailed', request => {
 });
 
 async function waitForPortfolio() {
+  await page.getByRole('button', { name: 'Настройки', exact:true }).click();
   await page.getByRole('button', { name: 'Выйти', exact: true }).waitFor({ timeout: 30_000 });
   await page.getByRole('button', { name: 'Обзор', exact: true }).waitFor();
 }
@@ -78,6 +79,7 @@ async function waitForPreferenceSave() {
 }
 
 async function ensureTradeTab() {
+  await page.getByRole('button', {name:'Портфель',exact:true}).click();
   const tradeButton = page.getByRole('button', { name: 'Операции', exact: true });
   if (await tradeButton.count()) await tradeButton.click();
 }
@@ -231,6 +233,7 @@ try {
   assert.match(await page.getByRole('heading', { name: /Cash ledger/ }).innerText(), /\b0\b/);
 
   // Sign out and prove the session is actually cleared.
+  await page.getByRole('button', { name: 'Настройки', exact:true }).click();
   await page.getByRole('button', { name: 'Выйти', exact: true }).click();
   await page.getByRole('heading', { name: 'Вход в портфель', exact: true }).waitFor({ timeout: 20_000 });
   await page.reload({ waitUntil: 'domcontentloaded' });
