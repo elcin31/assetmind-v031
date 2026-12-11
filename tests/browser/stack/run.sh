@@ -43,3 +43,4 @@ for attempt in {1..30}; do
 done
 kill -0 "$vite_pid" "$gateway_pid"
 python tests/browser/magic-link-local.py
+python tests/browser/signup-526-local.py

@@ -6,10 +6,13 @@ import type { AuthContextValue, SignUpResult } from './AuthContext';
 import { supabase, supabaseConfigurationError } from './supabase';
 
 function friendlyAuthError(error: unknown, fallback: string): string {
-  const value = error as { code?: string; message?: string } | null;
+  const value = error as { code?: string; message?: string; status?: number } | null;
   const code = value?.code?.toLowerCase() ?? '';
   const message = value?.message?.toLowerCase() ?? '';
 
+  if (value?.status === 526) {
+    return 'Сервис входа недоступен. Шлюз не смог проверить сертификат сервера (HTTP 526). Попробуйте позже.';
+  }
   if (code === 'invalid_credentials' || message.includes('invalid login credentials')) {
     return 'Email or password is incorrect.';
   }
