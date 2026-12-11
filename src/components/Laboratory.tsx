@@ -209,7 +209,7 @@ export function Laboratory({
           </article>
           <DataQualityPanel snapshot={snapshot} controller={c} />
         </section>
-        <section className="card xray-shortcuts"><div className="section-heading"><div><h2>Перейти к исследованию</h2><p className="caption">Быстрый переход из сводки к аналитическим деталям.</p></div></div><div className="xray-shortcut-list">{[['risk','Вклады в риск'],['risk','Просадки'],['diversification','Корреляции'],['benchmark','Сравнить с бенчмарком'],['attribution','Атрибуция'],['scenarios','Стресс-тест'],['scenarios','Рассчитать сценарий']].map(([target,label],index)=><button key={`${target}-${index}`} className="btn btn-ghost" type="button" onClick={()=>setTab(target)}>{label}</button>)}</div></section>
+        <section className="card xray-shortcuts"><div className="section-heading"><div><h2>Перейти к исследованию</h2><p className="caption">Быстрый переход из сводки к аналитическим деталям.</p></div></div><div className="xray-shortcut-list">{[['risk','Вклады в риск'],['risk','Просадки'],['diversification','Корреляции'],['benchmark','Сравнить с бенчмарком'],['attribution','Открыть атрибуцию'],['scenarios','Стресс-тест'],['scenarios','Рассчитать сценарий']].map(([target,label],index)=><button key={`${target}-${index}`} className="btn btn-ghost" type="button" onClick={()=>setTab(target)}>{label}</button>)}</div></section>
       </>}
 
       {tab === 'performance' && a.performance.reason && !c.loading && (

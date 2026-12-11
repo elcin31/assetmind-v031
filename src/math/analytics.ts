@@ -271,6 +271,11 @@ export function calculatePortfolioAnalytics(
   const pnl = pnlAttribution(snapshot.transactions, snapshot.positions);
   const first = points[0];
   const last = points.at(-1);
+  let valuationPeriod = 'Нет дат с полной оценкой счёта';
+  if (first && last) {
+    valuationPeriod = first.date === last.date ? first.date : `${first.date} — ${last.date}`;
+  }
+
   const holdings = first
     ? calculatePositions(
         snapshot.transactions.filter(
@@ -436,7 +441,7 @@ export function calculatePortfolioAnalytics(
       drawdown: proxyDrawdown,
       drawdownReason: proxyDrawdownReason,
     },
-    sample: `${points[0]?.date ?? '—'} — ${points.at(-1)?.date ?? '—'} · ${performance.riskReturns.length} интервалов с известной доходностью`,
+    sample: `${valuationPeriod} · ${performance.riskReturns.length} интервалов с известной доходностью`,
     riskSample: `${actualRiskWindow.availableObservations} интервалов фактической доходности счёта`,
     matrixSample: `${riskHorizon} · общих интервалов: ${riskMatrix.commonObservations}, использовано: ${riskMatrix.matrix?.observations ?? 0}, максимум окна: ${riskMatrix.required}`,
   };
