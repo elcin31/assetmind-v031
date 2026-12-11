@@ -17,19 +17,19 @@ export function PortfolioIntelligencePanel({ analytics: a }: { analytics: Portfo
       <section className="card intelligence-card">
         <div className="section-heading">
           <div>
-            <h2>Historical Stress · Current Holdings Proxy</h2>
-            <p className="caption">Худшие непрерывные окна для сегодняшнего состава на прошлых adjusted close. Это не фактическая история портфеля и не прогноз.</p>
+            <h2>Исторические стресс-периоды текущего состава</h2>
+            <p className="caption">Худшие непрерывные интервалы для текущего состава по историческим ценам с учётом дивидендов и сплитов.</p>
           </div>
-          <span className="tag">{a.proxy.returns.length} proxy intervals</span>
+          <span className="tag">{a.proxy.returns.length} интервалов модели</span>
         </div>
-        {!stress.length && <p className="notice">Недостаточно непрерывной общей истории текущих активов для stress windows.</p>}
+        {!stress.length && <p className="notice">Для оценки худшего периода не хватает непрерывной общей истории текущих бумаг.</p>}
         {!!stress.length && <div className="stress-grid">{stress.map((item) => <div key={item.window}>
-          <span>Worst {item.window}D</span>
+          <span>Худший результат за {item.window}D</span>
           <b className={item.return < 0 ? 'negative' : 'positive'}>{pct(item.return)}</b>
           <small>{dateRange(item.startDate, item.endDate)}</small>
         </div>)}</div>}
-        <Formula name="Worst rolling stress" formula="R₍t,w₎ = Πₖ₌₁ʷ(1+rₖ) − 1;  stress_w = minₜ R₍t,w₎">
-          Окно допускается только если каждый следующий return-интервал начинается в точной конечной дате предыдущего. Provider gaps не соединяются и не заполняются нулями. Фиксируются сегодняшние количества активов, поэтому результат относится к current-holdings proxy. Risk Horizon selector этот блок не обрезает.
+        <Formula name="Худшая доходность по скользящим окнам" formula="R₍t,w₎ = Πₖ₌₁ʷ(1+rₖ) − 1;  stress_w = minₜ R₍t,w₎">
+          В расчёт входят только последовательные интервалы без пропусков. Модель оценивает сегодняшний состав на исторических данных по всей доступной выборке.
         </Formula>
       </section>
     </>

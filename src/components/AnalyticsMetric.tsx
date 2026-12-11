@@ -38,24 +38,25 @@ export function AnalyticsMetric({
 }) {
   const [definitionLabel, formula, explanation] = definitions[metric];
   const label = labelOverride ?? definitionLabel;
+  const missing = value == null || !Number.isFinite(value);
   const unavailableReason = reason ?? "Недостаточно данных для расчёта.";
   return (
     <div className="analytics-metric">
       <span className="metric-label">{label}</span>
       <strong
         title={
-          value == null
+          missing
             ? unavailableReason
             : undefined
         }
       >
-        {value == null ? "Недоступно" : ratio ? numeric(value) : pct(value)}
+        {missing ? "Недоступно" : ratio ? numeric(value) : pct(value)}
       </strong>
-      <small className="metric-sample">{value == null ? unavailableReason : sample}</small>
+      <small className="metric-sample">{missing ? unavailableReason : sample}</small>
       <details className="metric-details">
         <summary>Подробнее</summary>
         <code>{formula}</code>
-        <p>{explanation} Данные: {sample}.{value == null ? ` ${unavailableReason}` : ""}</p>
+        <p>{explanation} Данные: {sample}.{missing ? ` ${unavailableReason}` : ""}</p>
       </details>
     </div>
   );

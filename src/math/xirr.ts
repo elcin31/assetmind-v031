@@ -87,9 +87,9 @@ export function moneyWeightedReturn(
       amount: event.kind === 'DEPOSIT' ? -event.amount : event.amount,
     }));
 
-  if (!cashLedgerComplete) return { xirr: null, cashFlowCount: external.length, reason: 'XIRR недоступен: сначала восстановите полный cash ledger без отрицательного денежного остатка.' };
+  if (!cashLedgerComplete) return { xirr: null, cashFlowCount: external.length, reason: 'XIRR недоступен: сначала восстановите полный журнал денежных операций без отрицательного денежного остатка.' };
   if (terminalValue === null || !Number.isFinite(terminalValue) || terminalValue < 0) return { xirr: null, cashFlowCount: external.length, reason: 'XIRR требует полной текущей оценки активов и денежного остатка.' };
-  if (!external.some((flow) => flow.amount < 0)) return { xirr: null, cashFlowCount: external.length, reason: 'Для XIRR нужен хотя бы один DEPOSIT: AssetMind не будет угадывать исходный капитал.' };
+  if (!external.some((flow) => flow.amount < 0)) return { xirr: null, cashFlowCount: external.length, reason: 'Для XIRR нужно хотя бы одно датированное пополнение.' };
 
   const flows = [...external, { date: asOf, amount: terminalValue }];
   const value = xirr(flows);

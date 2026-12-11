@@ -42,7 +42,7 @@ export function PortfolioHistoryChart({
     <section className="card portfolio-history">
       <div className="section-heading">
         <h2>Историческая стоимость счёта</h2>
-        <span className="tag">Transaction-aware</span>
+        <span className="tag">По операциям</span>
       </div>
       <PeriodSelector controller={c} />
       <AnalyticsChart
@@ -54,9 +54,7 @@ export function PortfolioHistoryChart({
         reason={c.errors.length ? c.errors.join('; ') : a.history.reason}
       />
       <p className="caption">
-        Фактическая EOD-оценка счёта: reconciled cash + позиции по ценам закрытия в единицах акции соответствующей даты.
-        BUY/SELL изменяют состав и cash, но сами по себе не являются внешним
-        денежным потоком. ALL: вся доступная API-история, максимум 5 лет. Данные:{' '}
+        Стоимость на конец дня включает денежный остаток и бумаги по ценам закрытия в единицах акции на дату оценки. Покупки и продажи меняют состав. Максимальная глубина истории — пять лет. Выборка:{' '}
         {a.sample}.
       </p>
       {a.history.missingSymbols.length > 0 && !c.errors.length && (
@@ -70,15 +68,7 @@ export function PortfolioHistoryChart({
         name="История счёта и денежные потоки"
         formula="A(t) = Cash(t) + Σqᵢ(t)Pᵢ(t)"
       >
-        Операции упорядочены по timestamp, created_at, id. Оценка на конец дня
-        UTC. BUY уменьшает cash на фактический execution notional, SELL увеличивает
-        его; DIVIDEND/FEE отражаются в cash как доход/расход. DEPOSIT/WITHDRAWAL
-        являются внешними потоками. Если такой поток попадает между двумя EOD
-        оценками, exact TWR для этого интервала не рассчитывается без subperiod
-        valuation в момент потока. Pᵢ(t) — цена закрытия в единицах акции соответствующей торговой
-        даты, без forward fill и без подстановки нулей. При неполном funding/cash
-        ledger фактическая история счёта остаётся недоступной; Current Holdings
-        Historical Risk Proxy остаётся отдельной proxy-моделью.
+        Оценка относится к концу дня UTC. Покупки и комиссии уменьшают денежный остаток, продажи и дивиденды его увеличивают. Взносы и выводы учитываются как внешние потоки. Для TWR нужны оценки на границах подпериодов. Пропущенные цены не переносятся с других дат.
       </Formula>
     </section>
   );

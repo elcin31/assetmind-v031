@@ -66,7 +66,7 @@ export function selectRiskWindow(
       availableObservations: ordered.length,
       returns: [],
       available: false,
-      reason: `Нужно минимум ${MIN_RISK_OBSERVATIONS} общих исторических return-интервалов для ${horizon} Risk. Доступно: ${ordered.length}.`,
+      reason: `Нужно минимум ${MIN_RISK_OBSERVATIONS} общих интервалов доходности для окна ${horizon}. Доступно: ${ordered.length}.`,
     };
   }
   return {
@@ -100,7 +100,7 @@ export function selectActualPortfolioRiskWindow(
       availableObservations: validCount,
       returns: [],
       available: false,
-      reason: `Для фактического ${horizon} Risk нужно ${required} последовательных валидных portfolio return-интервалов. Доступно: ${validCount}. BUY/SELL, неизвестный external flow и ценовые разрывы не подменяются нулём и не перескакиваются.`,
+      reason: `Для оценки риска счёта за ${horizon} нужно ${required} последовательных интервалов с известной доходностью. Доступно: ${validCount}. Пропуски в оценке после сделок и денежных потоков прерывают ряд.`,
     };
   }
 
@@ -141,7 +141,7 @@ export function buildRiskReturnMatrix(
       commonObservations: 0,
       matrix: null,
       limitingSymbols: symbols,
-      reason: `Для ${horizon} covariance matrix нужен непустой список уникальных активов.`,
+      reason: `Для матрицы ковариаций за ${horizon} нужен непустой список уникальных активов.`,
     };
   }
 
@@ -169,7 +169,7 @@ export function buildRiskReturnMatrix(
       commonObservations,
       matrix: null,
       limitingSymbols,
-      reason: `Нужно минимум ${MIN_RISK_OBSERVATIONS} общих исторических интервалов для covariance matrix (${symbols.join(', ')}). Доступно: ${commonObservations}.`,
+      reason: `Нужно минимум ${MIN_RISK_OBSERVATIONS} общих исторических интервалов для матрицы ковариаций (${symbols.join(', ')}). Доступно: ${commonObservations}.`,
     };
   }
 
@@ -190,7 +190,7 @@ export function buildRiskReturnMatrix(
       commonObservations,
       matrix: null,
       limitingSymbols,
-      reason: `Correlation/covariance matrix не определена: нулевая дисперсия актива или некорректная матрица на ${observations} общих интервалах.`,
+      reason: `Матрица корреляций и ковариаций не определена: нулевая дисперсия актива или некорректная матрица на ${observations} общих интервалах.`,
     };
   }
 

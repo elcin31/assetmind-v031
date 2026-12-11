@@ -69,7 +69,7 @@ async function waitForPortfolio() {
 async function openLabRisk() {
   await page.getByRole('button', { name: 'Аналитика', exact: true }).click();
   await page.getByRole('button', { name: 'Риск', exact: true }).click();
-  await page.getByRole('group', { name: 'Risk Horizon' }).waitFor();
+  await page.getByRole('group', { name: 'Горизонт риска' }).waitFor();
 }
 
 async function waitForPreferenceSave() {
@@ -119,7 +119,7 @@ async function cleanupSyntheticData() {
 
     if (horizonNeedsRestore && originalHorizon) {
       await openLabRisk();
-      const button = page.getByRole('group', { name: 'Risk Horizon' }).getByRole('button', { name: originalHorizon, exact: true });
+      const button = page.getByRole('group', { name: 'Горизонт риска' }).getByRole('button', { name: originalHorizon, exact: true });
       if (await button.count()) {
         await button.click();
         await waitForPreferenceSave();
@@ -147,7 +147,7 @@ try {
 
   // Risk Horizon persistence. Preserve and restore the account's original value.
   await openLabRisk();
-  const horizonGroup = page.getByRole('group', { name: 'Risk Horizon' });
+  const horizonGroup = page.getByRole('group', { name: 'Горизонт риска' });
   originalHorizon = await horizonGroup.locator('button[aria-pressed="true"]').innerText();
   assert.ok(['20D', '60D', '1Y'].includes(originalHorizon), 'recognized original Risk Horizon');
   const alternateHorizon = originalHorizon === '60D' ? '20D' : '60D';
@@ -159,11 +159,11 @@ try {
   await waitForPortfolio();
   await openLabRisk();
   assert.equal(
-    await page.getByRole('group', { name: 'Risk Horizon' }).getByRole('button', { name: alternateHorizon, exact: true }).getAttribute('aria-pressed'),
+    await page.getByRole('group', { name: 'Горизонт риска' }).getByRole('button', { name: alternateHorizon, exact: true }).getAttribute('aria-pressed'),
     'true',
     'Risk Horizon persisted across reload',
   );
-  await page.getByRole('group', { name: 'Risk Horizon' }).getByRole('button', { name: originalHorizon, exact: true }).click();
+  await page.getByRole('group', { name: 'Горизонт риска' }).getByRole('button', { name: originalHorizon, exact: true }).click();
   await waitForPreferenceSave();
   horizonNeedsRestore = false;
 

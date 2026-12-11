@@ -45,7 +45,7 @@ export function DataQualityPanel({
       {actualHistoryUnavailable && <p className="notice">{a.history.reason}</p>}
       {historyNotStarted && (
         <p className="notice">
-          Первая сделка датирована {day(firstTransaction)}, а последняя завершённая рыночная история заканчивается {day(lastProxyDate)}. Фактическая история портфеля ещё не имеет ни одного полного return-интервала. Proxy текущего состава при этом может рассчитываться по более ранним ценам.
+          Первая сделка датирована {day(firstTransaction)}, а последняя завершённая рыночная история заканчивается {day(lastProxyDate)}. В истории счёта пока нет полного интервала доходности. Для текущего состава может быть доступна более ранняя история цен.
         </p>
       )}
       {!actualHistoryUnavailable && !historyNotStarted && !a.actualRiskWindow.available && snapshot.transactions.length > 0 && !c.loading && (
@@ -59,15 +59,15 @@ export function DataQualityPanel({
 
       <div className="data-quality-grid">
         <div><span>Рыночная оценка</span><b>{snapshot.valuation.pricedPositions}/{snapshot.valuation.totalPositions} позиций</b></div>
-        <div><span>Cash ledger</span><b>{snapshot.cashLedger?.complete ? 'reconciled' : 'incomplete'}</b></div>
+        <div><span>Учёт денежных средств</span><b>{snapshot.cashLedger?.complete ? 'сверен' : 'неполный'}</b></div>
         <div><span>Первая сделка</span><b>{day(firstTransaction)}</b></div>
-        <div><span>Actual risk history</span><b>{a.actualRiskWindow.availableObservations}/{a.actualRiskWindow.required} минимум</b></div>
-        <div><span>{c.riskHorizon} Historical Risk Matrix</span><b>{commonIntervals} общих · {a.riskMatrix.matrix?.observations ?? `минимум 20`} использовано</b></div>
-        <div><span>Benchmark aligned</span><b>{benchmarkIntervals}</b></div>
-        <div><span>Current-holdings proxy</span><b>{proxyReturns.length}</b></div>
-        <div><span>Last price date</span><b>{a.dataQuality.latestPriceDate ?? 'Недостаточно данных'}</b></div>
-        <div><span>Missing history intervals</span><b>{a.history.missingDates.length}</b></div>
-        <div><span>Benchmark overlap</span><b>{a.currentBenchmarkRisk.observations}</b></div>
+        <div><span>История риска счёта</span><b>{a.actualRiskWindow.availableObservations}/{a.actualRiskWindow.required} минимум</b></div>
+        <div><span>{c.riskHorizon} Матрица риска</span><b>{commonIntervals} общих · использовано {a.riskMatrix.matrix?.observations ?? 0}</b></div>
+        <div><span>Общие интервалы с бенчмарком</span><b>{benchmarkIntervals}</b></div>
+        <div><span>Модель текущего состава</span><b>{proxyReturns.length}</b></div>
+        <div><span>Последняя дата цены</span><b>{a.dataQuality.latestPriceDate ?? 'Недостаточно данных'}</b></div>
+        <div><span>Пропуски в истории</span><b>{a.history.missingDates.length}</b></div>
+        <div><span>Общие интервалы с бенчмарком</span><b>{a.currentBenchmarkRisk.observations}</b></div>
       </div>
 
       {a.riskMatrix.limitingSymbols.length > 0 && !a.riskMatrix.matrix && (

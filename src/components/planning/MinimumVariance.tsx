@@ -15,31 +15,32 @@ export function MinimumVariance({
   );
   return (
     <section className="card">
-      <h2>Minimum-Variance Research</h2>
+      <h2>Портфель минимальной дисперсии</h2>
       <p className="caption">
-        Long-only модель активов без CASH по общей covariance matrix ·{" "}
-        {analytics.riskHorizon}. Не учитывает ограничения proposal, комиссии,
-        налоги и лоты.
+        Модель распределяет капитал между бумагами без коротких позиций и ищет веса с минимальной дисперсией. Окно оценки ковариаций ·{" "}
+        {analytics.riskHorizon}. Комиссии, налоги и торговые лоты в модель не входят.
       </p>
+      <p className="caption">Покрытие: {analytics.matrixSample}. Результат зависит от исторического окна и ограничений на веса.</p>
       {fields}
-      {reason && <p className="notice">{reason}</p>}
+      {!analytics.matrix && <p className="notice">{analytics.riskMatrix.reason ?? 'Для оценки ковариаций нужны общие доходности бумаг.'}</p>}
+      {analytics.matrix && !r && reason && <p className="notice">{reason}</p>}
       {r && (
         <>
           <div className="planning-stats">
             <div>
-              <span>Current Volatility</span>
+              <span>Текущая волатильность</span>
               <b>{pct(r.currentVolatility)}</b>
             </div>
             <div>
-              <span>Min-Variance Volatility</span>
+              <span>Волатильность оптимизированного состава</span>
               <b>{pct(r.optimizedVolatility)}</b>
             </div>
             <div>
-              <span>Volatility Reduction</span>
+              <span>Снижение волатильности</span>
               <b>{pct(r.volatilityReduction)}</b>
             </div>
             <div>
-              <span>Turnover · односторонний</span>
+              <span>Односторонний оборот</span>
               <b>{pct(r.turnover)}</b>
             </div>
           </div>
@@ -48,8 +49,8 @@ export function MinimumVariance({
               <thead>
                 <tr>
                   <th>Актив</th>
-                  <th>Current weight</th>
-                  <th>Optimized weight</th>
+                  <th>Текущий вес</th>
+                  <th>Расчётный вес</th>
                 </tr>
               </thead>
               <tbody>

@@ -178,7 +178,7 @@ try {
     4,
   );
   assert.equal(await page.locator(".overview-contributor").count(), 3);
-  await page.getByRole("button", { name: "Detractors", exact: true }).click();
+  await page.getByRole("button", { name: "Источники убытка", exact: true }).click();
   assert.equal(await page.locator(".overview-contributor").count(), 3);
   assert((await page.locator(".overview-insights li").count()) <= 3);
   assert(
@@ -194,11 +194,11 @@ try {
       .getByRole("button", { name: "Аналитика", exact: true })
       .click();
     for (const name of [
-      "X-Ray",
+      "Диагностика",
       "Доходность",
       "Риск",
       "Диверсификация",
-      "Benchmark",
+      "Бенчмарк",
       "Атрибуция",
       "Сценарии",
     ]) {
@@ -208,20 +208,20 @@ try {
       assert(!overflow, `${name} ${width}: no overflow ${JSON.stringify(offenders)}`);
       assert(!/NaN|Infinity/.test(await page.locator("body").innerText()));
     }
-    await page.getByRole("button", { name: "X-Ray", exact: true }).click();
+    await page.getByRole("button", { name: "Диагностика", exact: true }).click();
     await page.getByRole("heading", { name: "Портфель под микроскопом", exact: true }).waitFor();
     assert.equal(await page.locator(".data-quality-card").count(), 1);
-    assert((await page.locator(".xray-summary").innerText()).includes("Total Return / TWR"));
+    assert((await page.locator(".xray-summary").innerText()).includes("Доходность счёта (TWR)"));
     await page.getByRole("button", { name: "Риск", exact: true }).click();
-    await page.getByRole("heading", { name: "Risk Budget", exact: true }).waitFor();
+    await page.getByRole("heading", { name: "Распределение риска", exact: true }).waitFor();
     assert.equal(await page.locator(".risk-budget-row").count(), 7);
-    assert((await page.locator(".risk-budget-summary").innerText()).includes("Largest Risk Contributor"));
+    assert((await page.locator(".risk-budget-summary").innerText()).includes("Крупнейший источник риска"));
     await page.getByRole("button", { name: "Диверсификация", exact: true }).click();
-    await page.getByRole("heading", { name: "Correlation Explorer", exact: true }).waitFor();
+    await page.getByRole("heading", { name: "Корреляции позиций", exact: true }).waitFor();
     assert.equal(await page.locator(".heatmap tbody tr").count(), 7);
-    await page.getByRole("button", { name: "Benchmark", exact: true }).click();
+    await page.getByRole("button", { name: "Бенчмарк", exact: true }).click();
     await page.getByRole("heading", { name: "Портфель и рынок", exact: true }).waitFor();
-    assert((await page.locator(".benchmark-rolling").innerText()).includes("Rolling Beta"));
+    assert((await page.locator(".benchmark-rolling").innerText()).includes("Скользящая бета"));
     await page.getByRole("button", { name: "Обзор", exact: true }).click();
     await page
       .getByRole("button", { name: "Все активы →", exact: true })
@@ -241,21 +241,21 @@ try {
   await page.getByRole("heading", { name: "Атрибуция результата", exact: true }).waitFor();
   assert.equal(await page.locator(".attribution-table tbody tr").count(), 7);
   await page.getByRole("button", { name: "Сценарии", exact: true }).click();
-  await page.getByRole("button", { name: "Stress Test", exact: true }).waitFor();
-  await page.getByRole("button", { name: "Historical Replay", exact: true }).click();
+  await page.getByRole("button", { name: "Стресс-тест", exact: true }).waitFor();
+  await page.getByRole("button", { name: "Исторический сценарий", exact: true }).click();
   await page.getByRole("heading", { name: "Сценарий для текущих позиций", exact: true }).waitFor();
-  assert((await page.locator("body").innerText()).includes("не transaction-aware historical portfolio return"));
-  await page.getByRole("button", { name: "What-if Portfolio", exact: true }).click();
-  await page.getByRole("heading", { name: "Current vs Scenario", exact: true }).waitFor();
-  await page.getByRole("button", { name: "Normalize Weights", exact: true }).click();
+  assert((await page.locator("body").innerText()).includes("Результат относится к сегодняшнему составу"));
+  await page.getByRole("button", { name: "Модельный портфель", exact: true }).click();
+  await page.getByRole("heading", { name: "Текущий и модельный портфели", exact: true }).waitFor();
+  await page.getByRole("button", { name: "Нормировать веса", exact: true }).click();
   assert.match(await page.locator(".whatif-actions").innerText(), /100(?:[,.]0+)?%/);
-  await page.getByRole("button", { name: "Reset to Current Portfolio", exact: true }).click();
-  await page.getByRole("button", { name: "Efficient Frontier", exact: true }).click();
-  await page.getByText("Long-only constraint:").waitFor();
-  assert((await page.locator("body").innerText()).includes("Maximum Historical Sharpe"));
+  await page.getByRole("button", { name: "Вернуть текущие веса", exact: true }).click();
+  await page.getByRole("button", { name: "Эффективная граница", exact: true }).click();
+  await page.getByText("Условия модели:").waitFor();
+  assert((await page.locator("body").innerText()).includes("Наибольший коэффициент Шарпа"));
   await page.getByText('Ограничения по активам', {exact:true}).click();
   await page.getByLabel('AAPL · максимум, %', {exact:true}).fill('0');
-  await page.locator('.frontier-specials').getByRole('button', {name:/Minimum Variance/}).click();
+  await page.locator('.frontier-specials').getByRole('button', {name:/Минимальная дисперсия/}).click();
   const limited = page.locator('.frontier-layout tr').filter({has:page.getByRole('rowheader',{name:'AAPL',exact:true})});
   assert.match(await limited.locator('td').nth(1).innerText(), /^0(?:[.,]0+)?%$/);
   await page.setViewportSize({ width: 320, height: 900 });
@@ -282,7 +282,7 @@ try {
   }
   for (const horizon of ["60D", "1Y", "20D"]) {
     await page
-      .getByRole("group", { name: "Risk Horizon", exact: true })
+      .getByRole("group", { name: "Горизонт риска", exact: true })
       .getByRole("button", { name: horizon, exact: true })
       .click();
     assert(
@@ -299,16 +299,16 @@ try {
     .getByRole("heading", { name: "Скорректированная цена · AAPL", exact: true })
     .waitFor();
   await page.getByRole("button", { name: "Аналитика", exact: true }).click();
-  await page.getByRole("button", { name: "X-Ray", exact: true }).click();
+  await page.getByRole("button", { name: "Диагностика", exact: true }).click();
   await page.getByRole("heading", { name: "Портфель под микроскопом", exact: true }).waitFor();
   assert.equal(await page.locator(".data-quality-card").count(), 1);
   await page.getByRole("button", { name: "Риск", exact: true }).click();
-  assert((await page.locator("body").innerText()).includes("Sortino"));
+  assert((await page.locator("body").innerText()).includes("Сортино"));
     await page.getByRole("button", { name: "Сценарии", exact: true }).click();
-  await page.getByLabel("Preset scenario").selectOption("broad");
-  assert.equal(await page.getByLabel("Shock AAPL, percent").inputValue(), "-10.0");
-  await page.getByLabel("Shock AAPL, percent").fill("-30");
-  assert((await page.locator(".stress-result").innerText()).includes("Portfolio Impact"));
+  await page.getByLabel("Шаблон сценария").selectOption("broad");
+  assert.equal(await page.getByLabel("Изменение цены AAPL, %").inputValue(), "-10.0");
+  await page.getByLabel("Изменение цены AAPL, %").fill("-30");
+  assert((await page.locator(".stress-result").innerText()).includes("Изменение портфеля"));
   assert((await page.locator(".stress-disclaimer").innerText()).includes("не прогноз"));
   await page.getByRole("button", { name: "Обзор", exact: true }).click();
   for (const [width, theme] of [
@@ -326,7 +326,7 @@ try {
       fullPage: true,
     });
     await page.getByRole("button", { name: "Аналитика", exact: true }).click();
-    await page.getByRole("button", { name: "X-Ray", exact: true }).click();
+    await page.getByRole("button", { name: "Диагностика", exact: true }).click();
     await page.screenshot({ path: `/tmp/laboratory-xray-${width}-${theme}.png`, fullPage: true });
     await page.getByRole("button", { name: "Риск", exact: true }).click();
     await page.screenshot({ path: `/tmp/laboratory-risk-${width}-${theme}.png`, fullPage: true });
@@ -339,7 +339,7 @@ try {
     "single",
     "insufficient",
     "flat",
-    "incomplete",
+    "неполный",
     "benchmark",
     "history",
     "trades",
@@ -356,7 +356,7 @@ try {
         .getByRole("heading", { name: "Ваш портфель начинается здесь" })
         .waitFor();
     }
-    if (mode === "incomplete")
+    if (mode === "неполный")
       assert.equal(
         await test.page.getByTestId("portfolio-value").innerText(),
         "—",
@@ -367,9 +367,9 @@ try {
       assert.equal(await test.page.locator(".risk-budget-row").count(), 1);
       await test.page.getByRole("button", { name: "Диверсификация", exact: true }).click();
       assert.equal(await test.page.locator(".heatmap tbody tr").count(), 0);
-      assert((await test.page.locator(".correlation-explorer").innerText()).includes("at least two holdings"));
+      assert((await test.page.locator(".correlation-explorer").innerText()).includes("хотя бы две позиции"));
       await test.page.getByRole("button", { name: "Сценарии", exact: true }).click();
-      await test.page.getByRole("button", { name: "What-if Portfolio", exact: true }).click();
+      await test.page.getByRole("button", { name: "Модельный портфель", exact: true }).click();
       assert((await test.page.locator("body").innerText()).includes("Недостаточно данных"));
     }
     if (mode === "insufficient" || mode === "flat") {
@@ -415,12 +415,12 @@ try {
   assert((await pp.locator('.planning-page').innerText()).includes('Остаток нового капитала'));
   assert(!(await pp.locator('.planning-page tbody').innerText()).includes('SELL'));
   await pp.getByRole('button',{name:'What-If',exact:true}).click();
-  await pp.getByRole('group',{name:'Risk Horizon',exact:true}).getByRole('button',{name:'20D',exact:true}).click();
+  await pp.getByRole('group',{name:'Горизонт риска',exact:true}).getByRole('button',{name:'20D',exact:true}).click();
   await pp.getByRole('button',{name:'Рассчитать сценарий',exact:true}).click();
   await pp.getByRole('heading',{name:'Влияние решения',exact:true}).waitFor();
   assert.equal(await pp.locator('.decision-table tbody tr').count(),9);
   assert((await pp.locator('.decision-table').innerText()).includes('60 общих наблюдений'));
-  await pp.getByRole('group',{name:'Risk Horizon',exact:true}).getByRole('button',{name:'60D',exact:true}).click();
+  await pp.getByRole('group',{name:'Горизонт риска',exact:true}).getByRole('button',{name:'60D',exact:true}).click();
   assert(!(await pp.locator('.decision-table').innerText()).includes('60 общих наблюдений'));
   await pp.getByLabel('Объём сценария',{exact:true}).fill('999999');
   assert.equal(await pp.locator('.decision-table').count(),0,'editing inputs invalidates old result');

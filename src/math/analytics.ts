@@ -114,7 +114,7 @@ export function calculatePortfolioAnalytics(
     available: performance.riskReturns.length >= MIN_RISK_OBSERVATIONS,
     reason: performance.riskReturns.length >= MIN_RISK_OBSERVATIONS
       ? null
-      : `Для actual risk требуется минимум ${MIN_RISK_OBSERVATIONS} валидных transaction-aware return-интервалов; доступно ${performance.riskReturns.length}.`,
+      : `Для оценки риска счёта требуется минимум ${MIN_RISK_OBSERVATIONS} известных дневных доходностей счёта. Доступно: ${performance.riskReturns.length}.`,
   };
   const riskValues = actualRiskWindow.available
     ? actualRiskWindow.returns.map((r) => r.value)
@@ -158,18 +158,18 @@ export function calculatePortfolioAnalytics(
   const riskReason =
     actualRiskWindow.reason ??
     (risk.volatility === null
-      ? 'Actual volatility математически не определена: дисперсия ряда нулевая или некорректна.'
+      ? 'Волатильность счёта не определена для этой выборки.'
       : null);
   const tailRiskReason =
     actualRiskWindow.reason ??
     (riskValues.length < HISTORICAL_TAIL_MIN_OBSERVATIONS
-      ? `Для actual historical VaR / Expected Shortfall требуется минимум ${HISTORICAL_TAIL_MIN_OBSERVATIONS} transaction-aware return-интервалов. Доступно: ${riskValues.length}.`
+      ? `Для исторических VaR и ES 95% требуется минимум ${HISTORICAL_TAIL_MIN_OBSERVATIONS} дневных доходностей счёта. Доступно: ${riskValues.length}.`
       : tail === null
-        ? 'Historical VaR / Expected Shortfall математически не определены для текущей выборки.'
+        ? 'Для этого ряда исторические VaR и ES не определены.'
         : null);
   const sortinoReason =
     risk.sortino === null && riskReason === null
-      ? 'Sortino недоступен: недостаточно downside-наблюдений относительно дневного MAR или downside deviation равна нулю.'
+      ? 'Сортино недоступен: недостаточно доходностей ниже целевой ставки или отклонение вниз равно нулю.'
       : riskReason;
 
   const rangeHistories = new Map(
@@ -216,7 +216,7 @@ export function calculatePortfolioAnalytics(
         reason: proxy.reason === 'missing_current_market_weights' || proxy.reason === 'invalid_current_market_weights'
           ? 'Нужны полные текущие рыночные стоимости для расчёта нормированных весов.'
           : proxy.reason?.startsWith('insufficient_history_for_')
-            ? `Нет достаточной adjusted history для ${proxy.reason.slice('insufficient_history_for_'.length)}.`
+            ? `Недостаточно истории скорректированных цен для ${proxy.reason.slice('insufficient_history_for_'.length)}.`
             : 'Недостаточно общих исторических return-интервалов текущих позиций.',
       };
   const proxyRiskValues = proxyRiskWindow.available
@@ -409,14 +409,14 @@ export function calculatePortfolioAnalytics(
     contributionReason: linked || accountAttribution
       ? null
       : !first || !last
-        ? 'Нет непрерывного return-периода для атрибуции.'
+        ? 'Для атрибуции нет непрерывного периода доходности.'
         : hasTradeAfterBaseline
           ? 'В выбранном периоде есть BUY/SELL; веса позиций менялись, точный связанный вклад недоступен.'
           : hasCashEventAfterBaseline
-            ? 'В выбранном периоде есть cash flow; позиционный return contribution не вычисляется.'
+            ? 'Денежный поток в периоде препятствует сверке вкладов по позициям.'
             : !attributionEligible
               ? 'Не удалось восстановить значения позиций на начало периода.'
-              : 'Недостаточно общих валидных return-интервалов для связанного вклада.',
+              : 'Не хватает полных общих интервалов доходности для связывания вкладов.',
     details,
     dataQuality: {
       latestPriceDate: [...clean.values()].flatMap((bars) => bars.map((bar) => bar.date)).sort().at(-1) ?? null,
@@ -436,9 +436,9 @@ export function calculatePortfolioAnalytics(
       drawdown: proxyDrawdown,
       drawdownReason: proxyDrawdownReason,
     },
-    sample: `${points[0]?.date ?? '—'} — ${points.at(-1)?.date ?? '—'} · ${performance.riskReturns.length} чистых return-интервалов`,
-    riskSample: `${actualRiskWindow.availableObservations} actual transaction-aware return-интервалов`,
-    matrixSample: `${riskHorizon} · ${riskMatrix.commonObservations}/${riskMatrix.required} общих интервалов`,
+    sample: `${points[0]?.date ?? '—'} — ${points.at(-1)?.date ?? '—'} · ${performance.riskReturns.length} интервалов с известной доходностью`,
+    riskSample: `${actualRiskWindow.availableObservations} интервалов фактической доходности счёта`,
+    matrixSample: `${riskHorizon} · общих интервалов: ${riskMatrix.commonObservations}, использовано: ${riskMatrix.matrix?.observations ?? 0}, максимум окна: ${riskMatrix.required}`,
   };
 }
 

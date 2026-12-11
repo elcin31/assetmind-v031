@@ -632,6 +632,6 @@ export function planningMinimumVariance(a: PortfolioAnalytics, maxWeight: number
     reason: result
       ? null
       : (a.riskMatrix.reason ??
-        "Нужны полная оценка и валидная covariance matrix."),
+        "Не удалось получить модель для текущих рыночных весов и матрицы ковариаций."),
   };
 }

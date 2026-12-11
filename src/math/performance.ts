@@ -195,10 +195,10 @@ export function performanceMetrics(
     reason: complete
       ? null
       : hasExternalFlowBreak
-        ? 'Период содержит DEPOSIT/WITHDRAWAL. Для exact TWR нужна оценка счёта непосредственно вокруг момента внешнего денежного потока; AssetMind не подменяет её EOD timing assumption. MWR/XIRR остаётся доступен отдельно, если cash ledger полный.'
+        ? 'Для точного TWR нужна оценка счёта в момент пополнения или вывода (DEPOSIT/WITHDRAWAL). Одних цен закрытия для этого интервала недостаточно.'
         : candidates.some((p) => p.traded && p.dailyReturn === null)
-          ? 'Период содержит BUY/SELL без полной cash-aware оценки счёта. AssetMind не выдаёт securities-only approximation за фактическую доходность.'
-          : 'Cumulative performance недоступна из-за разрыва рыночной истории; пропущенные интервалы не считаются нулевыми и не соединяются.',
+          ? 'В периоде есть покупка или продажа без полной оценки бумаг и денежного остатка.'
+          : 'В выбранном периоде отсутствует непрерывная цепочка дневных доходностей.',
   };
 }
 

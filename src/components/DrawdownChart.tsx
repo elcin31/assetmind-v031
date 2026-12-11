@@ -11,7 +11,7 @@ export function DrawdownChart({
 }) {
   return (
     <section className="card">
-      <div className="section-heading"><div><h2>Drawdown Lab</h2><p className="caption">Underwater series построена из фактической transaction-aware performance history.</p></div><span className="tag">{a.drawdown ? (a.drawdown.current === 0 ? 'Восстановлен' : 'Не восстановлен') : 'Недостаточно данных'}</span></div>
+      <div className="section-heading"><div><h2>Просадки счёта</h2><p className="caption">Просадка показывает, насколько индекс доходности счёта ниже достигнутого максимума.</p></div><span className="tag">{a.drawdown ? (a.drawdown.current === 0 ? 'Восстановлен' : 'Не восстановлен') : 'Недостаточно данных'}</span></div>
       <AnalyticsChart
         points={a.drawdown?.points ?? []}
         label="Просадка доходности"
@@ -66,9 +66,7 @@ export function DrawdownChart({
         name="Просадка и восстановление"
         formula="DDₜ = Wₜ/max(W₀…Wₜ) − 1"
       >
-        Индекс доходности, а не пополненная стоимость. Начало — первая дата ниже
-        предыдущего high; восстановление — достижение или превышение high.
-        Длительности в календарных днях, восстановление — от дна. Данные:{" "}
+        Просадка начинается при падении индекса доходности ниже предыдущего пика. Восстановление завершается при возврате к пику. Длительность измеряется в календарных днях, время восстановления считается от дна. Выборка:{" "}
         {a.sample}.
       </Formula>
       <details className="formula">

@@ -1,3 +1,5 @@
+import { definitions } from '../analytics/metricDefinitions';
+import { XirrDetails } from '../components/CapitalSummary';
 import { AnalyticsChart } from '../components/AnalyticsChart';
 import { BenchmarkSelector } from '../components/BenchmarkSelector';
 import { MarketCalendar } from '../components/MarketCalendar';
@@ -18,6 +20,8 @@ import { formatCurrency } from "../utils/format";
 import { numeric, pct } from "../utils/analyticsFormat";
 import "./OverviewPage.css";
 
+const warningPriority = { LOW: 'Низкий', MEDIUM: 'Средний', HIGH: 'Высокий' } as const;
+
 interface Props {
   snapshot: PortfolioSnapshot;
   controller: AnalyticsController;
@@ -31,11 +35,15 @@ function Metric({
   label,
   value,
   note,
+  explanation,
+  loading,
   reason,
 }: {
   label: string;
   value: string;
   note: string;
+  explanation: string;
+  loading: boolean;
   reason?: string | null;
 }) {
   return (
@@ -43,12 +51,11 @@ function Metric({
       <span>{label}</span>
       <strong>{value}</strong>
       <small>{note}</small>
-      {value === "—" && reason && (
-        <details>
-          <summary>Почему недоступно?</summary>
-          <p>{reason}</p>
-        </details>
-      )}
+      <details>
+        <summary>Подробнее</summary>
+        <p>{explanation}</p>
+        {loading ? <p>Загрузка истории…</p> : value === "—" && reason && <p>{reason}</p>}
+      </details>
     </div>
   );
 }
@@ -133,15 +140,23 @@ export function OverviewPage({
           <div>
             <span>TWR · {c.period}</span>
             <b className={tone(a.performance.totalReturn)}>
-              {c.loading ? "—" : pct(a.performance.totalReturn)}
+              {c.loading ? "—" : pct(a.performance.twr)}
             </b>
+            <details>
+              <summary>Как рассчитан TWR</summary>
+              <p>{definitions.twr[2]}</p>
+              {c.loading ? <p>Загрузка истории за выбранный период…</p> : <>
+                <p>{a.sample}. Интервалов между оценками: {Math.max(0, a.points.length - 1)}.</p>
+                {a.performance.twr == null && <p>{a.history.reason ?? (a.points.length < 2 ? 'Нужны оценки минимум на две даты.' : historyReason)}</p>}
+              </>}
+            </details>
           </div>
         </div>
         <div className="overview-hero-actions">
           <div><span>Общий результат</span><b className={tone(accountProfit)}>{signedMoney(accountProfit)}</b></div>
           <div><span>Чистые взносы</span><b>{money(netCapital)}</b></div>
           <div><span>Свободные средства</span><b>{money(ledger?.complete ? ledger.balance : null)}</b></div>
-          <div><span>XIRR</span><b>{pct(s.moneyWeighted?.xirr)}</b></div>
+          <div><span>XIRR</span><b>{pct(s.moneyWeighted?.xirr)}</b><XirrDetails snapshot={s} /></div>
         </div>
       </section>
 
@@ -186,6 +201,8 @@ export function OverviewPage({
         <div className="overview-metrics">
           <Metric
             label="CAGR"
+            explanation={definitions.cagr[2]}
+            loading={c.loading}
             value={c.loading ? "—" : pct(a.performance.cagr)}
             note={`За период ${c.period}`}
             reason={
@@ -193,22 +210,28 @@ export function OverviewPage({
             }
           />
           <Metric
-            label="Sharpe · Current Holdings"
+            label="Шарп · текущий состав"
+            explanation={definitions.sharpe[2]}
+            loading={c.loading}
             value={c.loading ? "—" : numeric(a.proxy.sharpe)}
-            note={`${c.riskHorizon} historical lookback`}
-            reason={a.proxy.riskWindow.reason ?? "Sharpe недоступен при недостаточной или нулевой волатильности proxy."}
+            note={`Окно ${c.riskHorizon} · использовано интервалов: ${a.proxy.riskWindow.returns.length}`}
+            reason={a.proxy.riskWindow.reason ?? "Для коэффициента Шарпа нужны история доходностей модели и ненулевая волатильность."}
           />
           <Metric
-            label="Max Drawdown · Actual"
+            label="Максимальная просадка счёта"
+            explanation={definitions.maxDrawdown[2]}
+            loading={c.loading}
             value={c.loading ? "—" : pct(a.drawdown?.max)}
             note={`За период ${c.period}`}
             reason={historyReason}
           />
           <Metric
-            label="Volatility · Current Holdings"
+            label="Волатильность · текущий состав"
+            explanation={definitions.volatility[2]}
+            loading={c.loading}
             value={c.loading ? "—" : pct(a.proxy.volatility)}
             note={`Годовая · ${c.riskHorizon} proxy`}
-            reason={a.proxy.riskWindow.reason ?? "Volatility proxy недоступна при недостаточной или нулевой дисперсии."}
+            reason={a.proxy.riskWindow.reason ?? "Для оценки волатильности текущего состава нужны общие доходности бумаг."}
           />
         </div>
       </section>
@@ -227,7 +250,7 @@ export function OverviewPage({
           <ul className="overview-insights">
             {signals.map((signal) => (
               <li key={signal.id} data-severity={signal.severity}>
-                <span className="overview-severity">{signal.severity}</span>
+                <span className="overview-severity">Приоритет: {warningPriority[signal.severity]}</span>
                 <div>
                   <h3>{signal.title}</h3>
                   <p>{signal.explanation}</p>
@@ -253,19 +276,19 @@ export function OverviewPage({
           aria-label="Вклад активов"
         >
           <h2>Вклад в результат</h2>
-          <p className="caption">Top 3 · P&amp;L за всё время</p>
+          <p className="caption">Три крупнейших вклада за всё время</p>
           <div className="chart-periods" role="group" aria-label="Тип вклада">
             <button
               aria-pressed={!detractors}
               onClick={() => setDetractors(false)}
             >
-              Contributors
+              Источники прибыли
             </button>
             <button
               aria-pressed={detractors}
               onClick={() => setDetractors(true)}
             >
-              Detractors
+              Источники убытка
             </button>
           </div>
           {rows.length ? (
@@ -331,13 +354,13 @@ export function OverviewPage({
                     </dd>
                   </div>
                   <div>
-                    <dt>P&amp;L · всё время</dt>
+                    <dt>Результат за всё время</dt>
                     <dd className={tone(p.totalPnL)}>
                       {signedMoney(p.totalPnL)}
                     </dd>
                   </div>
                   <div>
-                    <dt>Return</dt>
+                    <dt>Доходность</dt>
                     <dd className={tone(a.details[p.symbol]?.positionReturn)}>
                       {pct(a.details[p.symbol]?.positionReturn)}
                     </dd>

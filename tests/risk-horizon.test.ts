@@ -149,7 +149,7 @@ describe('actual portfolio risk and tail risk', () => {
     const blocked = selectActualPortfolioRiskWindow(points, '20D');
     expect(blocked.available).toBe(false);
     expect(blocked.availableObservations).toBe(19);
-    expect(blocked.reason).toContain('не перескакиваются');
+    expect(blocked.reason).toContain('прерывают ряд');
   });
 
   it('requires 60 observations for historical VaR and Expected Shortfall in horizon analytics', () => {

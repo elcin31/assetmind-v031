@@ -17,7 +17,7 @@ export function CorrelationMatrix({
         <p className="empty">Загрузка…</p>
       ) : !matrix || matrix.symbols.length < 2 ? (
         <p className="notice">
-          {matrix?.symbols.length === 1 ? 'Correlation matrix requires at least two holdings.' : reason ?? "Матрица недоступна для выбранного Risk Horizon."}
+          {matrix?.symbols.length === 1 ? 'Для попарных корреляций нужны хотя бы две позиции.' : reason ?? "Матрица недоступна для выбранного окна риска."}
         </p>
       ) : (
         <>
@@ -95,7 +95,7 @@ export function CorrelationMatrix({
             пропусков.
           </>
         ) : (
-          <>Общая выборка недоступна: {reason ?? "недостаточно данных для выбранного Risk Horizon"}.</>
+          <>Общая выборка недоступна: {reason ?? "недостаточно данных для выбранного окна риска"}.</>
         )}
       </Formula>
     </section>

@@ -23,27 +23,27 @@ export function EfficientFrontierPanel({ snapshot, controller: c, onLoadWeights 
 
   return <div className="lab-grid frontier-layout">
     <section className="card">
-      <div className="section-heading"><div><h2>Efficient Frontier</h2><p className="caption">Long-only portfolios из текущих позиций, общей выборки доходностей и covariance {c.riskHorizon}.</p></div><span className="tag">Historical optimization</span></div>
+      <div className="section-heading"><div><h2>Эффективная граница</h2><p className="caption">Портфели без коротких позиций по общей выборке доходностей за окно {c.riskHorizon}.</p></div><span className="tag">По историческим данным</span></div>
       {fields}
       <p className="notice">Оптимизация описывает только историческую выборку. Прошлые доходности не определяют будущие результаты.</p>
-      {snapshot.positions.length < 2 ? <p className="notice">Для efficient frontier нужны минимум две позиции; для одного актива она не применяется.</p> : !matrix ? <p className="notice">{analytics.riskMatrix.reason ?? 'Недостаточно общих наблюдений для covariance matrix.'}</p> : !result ? <p className="notice">Frontier unavailable: covariance singular/unstable либо данных недостаточно для устойчивого long-only решения.</p> : <>
+      {snapshot.positions.length < 2 ? <p className="notice">Для построения границы нужны как минимум две позиции.</p> : !matrix ? <p className="notice">{analytics.riskMatrix.reason ?? 'Для оценки ковариаций недостаточно общих наблюдений.'}</p> : !feasible ? null : !snapshot.valuation.complete || snapshot.portfolioValue <= 0 ? <p className="notice">Для сравнения с текущим составом нужны котировки всех позиций и положительная стоимость бумаг.</p> : !result ? <p className="notice">Для доступных доходностей и ковариаций не удалось получить устойчивый допустимый портфель.</p> : <>
         <div className="frontier-chart-wrap"><FrontierChart result={result} selected={selected} onSelect={setSelected} /></div>
         <div className="frontier-specials">
-          <button type="button" aria-pressed={selected === 'current'} onClick={() => setSelected('current')}><span>Current Portfolio</span><b>{pct(result.current.annualizedVolatility)} volatility</b></button>
-          <button type="button" aria-pressed={selected === 'minimumVariance'} onClick={() => setSelected('minimumVariance')}><span>Minimum Variance</span><b>{pct(result.minimumVariance.annualizedVolatility)} volatility</b></button>
-          <button type="button" aria-pressed={selected === 'maximumHistoricalSharpe'} onClick={() => setSelected('maximumHistoricalSharpe')}><span>Maximum Historical Sharpe</span><b>{numeric(result.maximumHistoricalSharpe.historicalSharpe)} Sharpe</b></button>
+          <button type="button" aria-pressed={selected === 'current'} onClick={() => setSelected('current')}><span>Текущий портфель</span><b>{pct(result.current.annualizedVolatility)} волатильности</b></button>
+          <button type="button" aria-pressed={selected === 'minimumVariance'} onClick={() => setSelected('minimumVariance')}><span>Минимальная дисперсия</span><b>{pct(result.minimumVariance.annualizedVolatility)} волатильности</b></button>
+          <button type="button" aria-pressed={selected === 'maximumHistoricalSharpe'} onClick={() => setSelected('maximumHistoricalSharpe')}><span>Наибольший коэффициент Шарпа</span><b>{numeric(result.maximumHistoricalSharpe.historicalSharpe)} Шарп</b></button>
         </div>
       </>}
-      <p className="caption">Observations: {matrix?.observations ?? 'Недостаточно данных'} · Annualization: daily mean × 252, covariance × 252 · Risk-free rate: {c.rf}% annualized{result ? ` · covariance regularization ε=${result.regularization.toExponential(2)}` : ''}.</p>
+      <p className="caption">Наблюдения: {analytics.matrixSample} · В годовом выражении: дневные средние и ковариации умножаются на 252 · Безрисковая ставка {c.rf}% годовых{result ? ` · поправка к диагонали ковариаций ε=${result.regularization.toExponential(2)}` : ''}.</p>
       {frontierInsights.map((item) => <p className="caption" key={item.id}>{item.title}: {item.message}</p>)}
     </section>
     {result && selectedPoint && <section className="card">
-      <div className="section-heading"><div><h2>{selected === 'current' ? 'Current Portfolio' : selected === 'minimumVariance' ? 'Minimum Variance Portfolio' : 'Maximum Historical Sharpe Portfolio'}</h2><p className="caption">Historical return and risk for the selected feasible point.</p></div><button className="btn btn-ghost" type="button" onClick={() => onLoadWeights(selectedPoint.weights)}>Load into What-if</button></div>
-      <div className="analytics-metrics"><PointMetric label="Annualized Historical Return" value={selectedPoint.annualizedReturn} format={pct} /><PointMetric label="Annualized Volatility" value={selectedPoint.annualizedVolatility} format={pct} /><PointMetric label="Historical Sharpe" value={selectedPoint.historicalSharpe} format={numeric} /></div>
-      <div className="table-scroll"><table><thead><tr><th>Symbol</th><th>Current Weight</th><th>Selected Weight</th><th>Δ</th></tr></thead><tbody>{symbols.map((symbol, index) => <tr key={symbol}><th scope="row">{symbol}</th><td>{Number.isFinite(currentWeights[index]) ? pct(currentWeights[index]) : 'Недостаточно данных'}</td><td>{pct(selectedPoint.weights[index])}</td><td>{pct(selectedPoint.weights[index] - currentWeights[index])}</td></tr>)}</tbody></table></div>
-      <p className="caption">Long-only constraint: веса ≥ 0 и сумма весов = 100%. Загрузка меняет только What-if sandbox. Portfolio positions и транзакции остаются без изменений.</p>
+      <div className="section-heading"><div><h2>{selected === 'current' ? 'Текущий портфель' : selected === 'minimumVariance' ? 'Портфель минимальной дисперсии' : 'Портфель с наибольшим коэффициентом Шарпа'}</h2><p className="caption">Историческая доходность и риск выбранного состава.</p></div><button className="btn btn-ghost" type="button" onClick={() => onLoadWeights(selectedPoint.weights)}>Перенести веса в сценарий</button></div>
+      <div className="analytics-metrics"><PointMetric label="Историческая доходность в годовом выражении" value={selectedPoint.annualizedReturn} format={pct} /><PointMetric label="Годовая волатильность" value={selectedPoint.annualizedVolatility} format={pct} /><PointMetric label="Исторический коэффициент Шарпа" value={selectedPoint.historicalSharpe} format={numeric} /></div>
+      <div className="table-scroll"><table><thead><tr><th>Тикер</th><th>Текущий вес</th><th>Выбранный вес</th><th>Δ</th></tr></thead><tbody>{symbols.map((symbol, index) => <tr key={symbol}><th scope="row">{symbol}</th><td>{Number.isFinite(currentWeights[index]) ? pct(currentWeights[index]) : 'Недостаточно данных'}</td><td>{pct(selectedPoint.weights[index])}</td><td>{pct(selectedPoint.weights[index] - currentWeights[index])}</td></tr>)}</tbody></table></div>
+      <p className="caption">Условия модели: веса неотрицательны, сумма весов равна 100%. Выбранные веса можно перенести в сценарий.</p>
     </section>}
-    <section className="card"><h2>Метод</h2><p className="caption">Кривая строится детерминированным sweep по выпуклым long-only комбинациям return/variance. Minimum Variance решается projected-gradient методом; Maximum Historical Sharpe выбирается среди построенных feasible points и вершин состава. При near-singular covariance применяется минимальное diagonal ε, достаточное для конечного PSD расчёта: max(1e−12, max(diag(Σ)) × 1e−8), с ограниченным числом повторов. Значение ε показано выше.</p><p className="caption">Это численное приближение по ограниченной сетке, не глобальная гарантия для непрерывного пространства весов.</p></section>
+    <section className="card"><h2>Метод</h2><p className="caption">Эффективная граница сопоставляет доходность и риск допустимых портфелей. Оптимизатор ищет веса с минимальной дисперсией методом проекции градиента и выбирает наибольший коэффициент Шарпа среди рассчитанных вариантов. При неустойчивой ковариационной матрице к диагонали прибавляется малая величина ε. Изменение выборки доходностей и ковариаций может изменить веса.</p><p className="caption">Это численное приближение по ограниченной сетке, не глобальная гарантия для непрерывного пространства весов.</p></section>
   </div>;
 }
 
@@ -62,17 +62,17 @@ function FrontierChart({ result, selected, onSelect }: { result: NonNullable<Ret
   const y = (value: number) => height - pad.bottom - ((value - yMin) / Math.max(yMax - yMin, 1e-12)) * (height - pad.top - pad.bottom);
   const path = points.map((point, index) => `${index ? 'L' : 'M'} ${x(point.annualizedVolatility)} ${y(point.annualizedReturn)}`).join(' ');
   const marks = [
-    { id: 'current' as const, point: result.current, label: 'Current Portfolio' },
-    { id: 'minimumVariance' as const, point: result.minimumVariance, label: 'Minimum Variance' },
-    { id: 'maximumHistoricalSharpe' as const, point: result.maximumHistoricalSharpe, label: 'Maximum Historical Sharpe' },
+    { id: 'current' as const, point: result.current, label: 'Текущий портфель' },
+    { id: 'minimumVariance' as const, point: result.minimumVariance, label: 'Минимальная дисперсия' },
+    { id: 'maximumHistoricalSharpe' as const, point: result.maximumHistoricalSharpe, label: 'Наибольший коэффициент Шарпа' },
   ];
-  return <svg className="frontier-chart" viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Efficient frontier: annualized historical return versus volatility">
+  return <svg className="frontier-chart" viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Эффективная граница: годовая доходность и волатильность">
     <line x1={pad.left} y1={height-pad.bottom} x2={width-pad.right} y2={height-pad.bottom} className="frontier-axis" />
     <line x1={pad.left} y1={pad.top} x2={pad.left} y2={height-pad.bottom} className="frontier-axis" />
     <path d={path} className="frontier-path" />
-    {points.map((point,index)=><circle key={`${index}-${point.annualizedReturn}`} cx={x(point.annualizedVolatility)} cy={y(point.annualizedReturn)} r="3" className="frontier-dot"><title>{`Return ${pct(point.annualizedReturn)} · Volatility ${pct(point.annualizedVolatility)} · Sharpe ${numeric(point.historicalSharpe)}`}</title></circle>)}
-    {marks.map(({id,point,label})=><g key={id} role="button" tabIndex={0} aria-label={label} onClick={()=>onSelect(id)} onKeyDown={(event)=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();onSelect(id);}}} className={`frontier-mark ${selected===id?'selected':''}`}><circle cx={x(point.annualizedVolatility)} cy={y(point.annualizedReturn)} r="7"><title>{`${label}: Return ${pct(point.annualizedReturn)} · Volatility ${pct(point.annualizedVolatility)} · Sharpe ${numeric(point.historicalSharpe)}`}</title></circle></g>)}
-    <text x={width/2} y={height-8} textAnchor="middle">Annualized Volatility</text>
-    <text x="14" y={height/2} transform={`rotate(-90 14 ${height/2})`} textAnchor="middle">Annualized Historical Return</text>
+    {points.map((point,index)=><circle key={`${index}-${point.annualizedReturn}`} cx={x(point.annualizedVolatility)} cy={y(point.annualizedReturn)} r="3" className="frontier-dot"><title>{`Доходность ${pct(point.annualizedReturn)} · Волатильность ${pct(point.annualizedVolatility)} · Шарп ${numeric(point.historicalSharpe)}`}</title></circle>)}
+    {marks.map(({id,point,label})=><g key={id} role="button" tabIndex={0} aria-label={label} onClick={()=>onSelect(id)} onKeyDown={(event)=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();onSelect(id);}}} className={`frontier-mark ${selected===id?'selected':''}`}><circle cx={x(point.annualizedVolatility)} cy={y(point.annualizedReturn)} r="7"><title>{`${label}: Доходность ${pct(point.annualizedReturn)} · Волатильность ${pct(point.annualizedVolatility)} · Шарп ${numeric(point.historicalSharpe)}`}</title></circle></g>)}
+    <text x={width/2} y={height-8} textAnchor="middle">Годовая волатильность</text>
+    <text x="14" y={height/2} transform={`rotate(-90 14 ${height/2})`} textAnchor="middle">Историческая доходность в годовом выражении</text>
   </svg>;
 }
