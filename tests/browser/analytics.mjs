@@ -339,7 +339,7 @@ try {
     "single",
     "insufficient",
     "flat",
-    "неполный",
+    "incomplete",
     "benchmark",
     "history",
     "trades",
@@ -356,7 +356,7 @@ try {
         .getByRole("heading", { name: "Ваш портфель начинается здесь" })
         .waitFor();
     }
-    if (mode === "неполный")
+    if (mode === "incomplete")
       assert.equal(
         await test.page.getByTestId("portfolio-value").innerText(),
         "—",
