@@ -57,11 +57,14 @@ export function Laboratory({
     try{
       const response=await fetch('/api/macro?id=DGS3MO&before='+before);
       if(!response.ok)throw new Error('Для начала периода нет доступного наблюдения FRED.');
-      const observation=(await response.json()).points.at(-1);
+      const series = await response.json();
+      const observation = series.points.at(-1);
       if(!observation || !Number.isFinite(observation.value))throw new Error('Ставка не опубликована.');
+      const ageDays = (Date.parse(before) - Date.parse(observation.date)) / 86400000;
+      if (!(ageDays > 0 && ageDays <= 10)) throw new Error('Для начала периода нет ставки за предшествующие десять дней.');
       const annual=((1+observation.value/400)**4-1)*100;
       c.setRf(annual);
-      setRfStatus('FRED DGS3MO за '+observation.date+' · '+observation.value+'%. Эффективная ставка при квартальном реинвестировании фиксирована для расчёта.');
+      setRfStatus((series.archived ? 'Архив FRED DGS3MO за ' : 'FRED DGS3MO за ')+observation.date+' · '+observation.value+'%. Эффективная ставка при квартальном реинвестировании фиксирована для расчёта.');
     }catch(error){setRfStatus(error instanceof Error?error.message:'Источник недоступен.');}
   }
   const sample = `${a.sample} · Rf ${c.rf}% · MAR ${c.mar}%`;

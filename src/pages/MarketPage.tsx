@@ -8,6 +8,7 @@ export function MarketPage() {
     id: string;
     points: { date: string; value: number }[];
     updatedAt: string;
+    archived?: boolean;
   } | null>(null);
   const [error, setError] = useState("");
   const [retry, setRetry] = useState(0);
@@ -78,7 +79,7 @@ export function MarketPage() {
             format={(n) => (n == null ? "—" : number.format(n))}
           />
           <p className="caption">
-            Обработано {new Date(active!.updatedAt).toLocaleString("ru-RU")}.
+            {active!.archived ? "Датированный архив FRED. Загружено" : "Ответ FRED обработан"} {new Date(active!.updatedAt).toLocaleString("ru-RU")}.
             Дата публикации отсутствует в CSV источника.
           </p>
         </>
