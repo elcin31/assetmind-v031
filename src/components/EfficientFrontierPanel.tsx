@@ -1,3 +1,4 @@
+import { useWeightLimits } from './WeightLimits';
 import { useMemo, useState } from 'react';
 import type { AnalyticsController } from '../analytics/usePortfolioAnalytics';
 import type { PortfolioSnapshot } from '../types';
@@ -7,24 +8,23 @@ import { buildXRayInsights } from '../math/xrayInsights';
 
 export function EfficientFrontierPanel({ snapshot, controller: c, onLoadWeights }: { snapshot: PortfolioSnapshot; controller: AnalyticsController; onLoadWeights: (weights: number[]) => void }) {
   const [selected, setSelected] = useState<'current' | 'minimumVariance' | 'maximumHistoricalSharpe'>('current');
-  const [cap,setCap] = useState(100);
   const analytics = c.analytics;
   const matrix = analytics.matrix;
   const symbols = useMemo(() => snapshot.positions.map((position) => position.symbol), [snapshot.positions]);
   const currentWeights = useMemo(() => snapshot.valuation.complete && snapshot.portfolioValue > 0
     ? snapshot.positions.map((position) => (position.marketValue ?? Number.NaN) / snapshot.portfolioValue)
     : [], [snapshot.positions, snapshot.portfolioValue, snapshot.valuation.complete]);
-  const result = useMemo(() => matrix
-    ? efficientFrontier(symbols, currentWeights, matrix.returns.map((series) => series.map((item) => item.value)), matrix.covariance, c.rf / 100, cap/100)
-    : null, [matrix, symbols, currentWeights, c.rf, cap]);
+  const { limits, fields, feasible } = useWeightLimits(symbols);
+  const result = useMemo(() => matrix && feasible
+    ? efficientFrontier(symbols, currentWeights, matrix.returns.map((series) => series.map((item) => item.value)), matrix.covariance, c.rf / 100, limits)
+    : null, [matrix, symbols, currentWeights, c.rf, limits, feasible]);
   const selectedPoint = result?.[selected] ?? null;
   const frontierInsights = result ? buildXRayInsights({ positions: [], averagePairwiseCorrelation: null, currentDrawdown: null, maxDrawdown: null, commonObservations: result.observations, requiredObservations: result.observations, minimumVarianceVolatility: { current: result.current.annualizedVolatility, minimumVariance: result.minimumVariance.annualizedVolatility } }).filter((item) => item.id === 'minimum-variance-risk-gap') : [];
 
   return <div className="lab-grid frontier-layout">
     <section className="card">
       <div className="section-heading"><div><h2>Efficient Frontier</h2><p className="caption">Long-only portfolios из текущих позиций, общей выборки доходностей и covariance {c.riskHorizon}.</p></div><span className="tag">Historical optimization</span></div>
-      <label>Максимальная доля актива, % <input className="input" type="number" min="1" max="100" step="any" value={cap} onChange={e=>setCap(Number(e.target.value))}/></label>
-      {cap*symbols.length<100 && <p role="status">При таком лимите невозможно распределить 100% капитала между выбранными активами.</p>}
+      {fields}
       <p className="notice">Оптимизация описывает только историческую выборку. Прошлые доходности не определяют будущие результаты.</p>
       {snapshot.positions.length < 2 ? <p className="notice">Для efficient frontier нужны минимум две позиции; для одного актива она не применяется.</p> : !matrix ? <p className="notice">{analytics.riskMatrix.reason ?? 'Недостаточно общих наблюдений для covariance matrix.'}</p> : !result ? <p className="notice">Frontier unavailable: covariance singular/unstable либо данных недостаточно для устойчивого long-only решения.</p> : <>
         <div className="frontier-chart-wrap"><FrontierChart result={result} selected={selected} onSelect={setSelected} /></div>

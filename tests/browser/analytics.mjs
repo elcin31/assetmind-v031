@@ -253,6 +253,11 @@ try {
   await page.getByRole("button", { name: "Efficient Frontier", exact: true }).click();
   await page.getByText("Long-only constraint:").waitFor();
   assert((await page.locator("body").innerText()).includes("Maximum Historical Sharpe"));
+  await page.getByText('Ограничения по активам', {exact:true}).click();
+  await page.getByLabel('AAPL · максимум, %', {exact:true}).fill('0');
+  await page.locator('.frontier-specials').getByRole('button', {name:/Minimum Variance/}).click();
+  const limited = page.locator('.frontier-layout tr').filter({has:page.getByRole('rowheader',{name:'AAPL',exact:true})});
+  assert.match(await limited.locator('td').nth(1).innerText(), /^0(?:[.,]0+)?%$/);
   await page.setViewportSize({ width: 320, height: 900 });
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "Scenarios 320: no viewport overflow");
   assert(!/NaN|Infinity/.test(await page.locator("body").innerText()), "Scenarios 320: finite values");

@@ -1,4 +1,5 @@
-import { useMemo,useState } from "react";
+import { useWeightLimits } from "../WeightLimits";
+import { useMemo } from "react";
 import type { PortfolioAnalytics } from "../../math/analytics";
 import { planningMinimumVariance } from "../../math/planningDecisions";
 import { pct } from "../../utils/analyticsFormat";
@@ -7,10 +8,10 @@ export function MinimumVariance({
 }: {
   analytics: PortfolioAnalytics;
 }) {
-  const [cap,setCap] = useState(100);
+  const { limits, fields, feasible } = useWeightLimits(analytics.matrix?.symbols ?? []);
   const { result: r, reason } = useMemo(
-    () => planningMinimumVariance(analytics,cap/100),
-    [analytics,cap],
+    () => feasible ? planningMinimumVariance(analytics, limits) : { result: null, reason: null },
+    [analytics, limits, feasible],
   );
   return (
     <section className="card">
@@ -20,8 +21,7 @@ export function MinimumVariance({
         {analytics.riskHorizon}. Не учитывает ограничения proposal, комиссии,
         налоги и лоты.
       </p>
-      <label>Максимальная доля бумаги, % <input className="input" type="number" min="1" max="100" value={cap} onChange={e=>setCap(Number(e.target.value))}/></label>
-      {analytics.matrix && analytics.matrix.symbols.length*cap<100 && <p>При выбранном лимите веса не могут составить 100%.</p>}
+      {fields}
       {reason && <p className="notice">{reason}</p>}
       {r && (
         <>

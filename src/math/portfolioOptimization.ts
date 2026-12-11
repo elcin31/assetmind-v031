@@ -74,20 +74,23 @@ function stableFrontierCovariance(matrix: number[][]): { matrix: number[][]; eps
   return null;
 }
 
-/** Euclidean projection onto {w >= 0, sum(w)=1}. */
-export function projectToSimplex(values: number[], maxWeight = 1): number[] | null {
+type WeightCeiling = number | readonly number[];
+
+/** Euclidean projection onto long-only, fully invested weights with optional asset ceilings. */
+export function projectToSimplex(values: number[], maxWeight: WeightCeiling = 1): number[] | null {
   if (!values.length || values.some((value) => !Number.isFinite(value))) return null;
-  if (!Number.isFinite(maxWeight) || maxWeight > 1 || maxWeight * values.length < 1) return null;
-  if (maxWeight < 1) {
-    // Solve sum(clamp(v_i - theta, 0, cap)) = 1 by monotone bisection.
-    let low = Math.min(...values) - maxWeight;
+  const caps = typeof maxWeight === 'number' ? values.map(() => maxWeight) : maxWeight;
+  if (caps.length !== values.length || caps.some(x => !Number.isFinite(x) || x < 0 || x > 1)
+    || caps.reduce((sum, x) => sum + x, 0) < 1 - 1e-12) return null;
+  if (caps.some(x => x < 1)) {
+    let low = Math.min(...values.map((value, i) => value - caps[i]));
     let high = Math.max(...values);
-    for (let i=0; i<56; i++) {
-      const middle = (low + high) / 2;
-      const sum = values.reduce((total,x) => total + Math.min(maxWeight, Math.max(0,x-middle)), 0);
-      if (sum > 1) low = middle; else high = middle;
+    for (let iteration = 0; iteration < 56; iteration++) {
+      const offset = (low + high) / 2;
+      const sum = values.reduce((total, x, i) => total + Math.min(caps[i], Math.max(0, x - offset)), 0);
+      if (sum > 1) low = offset; else high = offset;
     }
-    return values.map(x => Math.min(maxWeight, Math.max(0,x-high)));
+    return values.map((x, i) => Math.min(caps[i], Math.max(0, x - high)));
   }
   const sorted = [...values].sort((a, b) => b - a);
   let cumulative = 0;
@@ -120,15 +123,14 @@ function matrixVector(matrix: number[][], vector: number[]) {
 export function minimumVarianceWeights(
   covariance: number[][],
   initial?: number[],
-  maxWeight = 1,
+  maxWeight: WeightCeiling = 1,
 ): { weights: number[]; iterations: number } | null {
   const n = covariance.length;
   if (!n || !validCovariance(covariance, n)) return null;
-  if (!Number.isFinite(maxWeight) || n * maxWeight < 1 || maxWeight > 1) return null;
-  if (n === 1) return { weights: [1], iterations: 0 };
 
   let weights = projectToSimplex(initial?.length === n ? initial : Array(n).fill(1 / n), maxWeight);
   if (!weights) return null;
+  if (n === 1) return { weights, iterations: 0 };
 
   // 2 * max absolute row sum is a safe upper bound for the gradient Lipschitz constant.
   const lipschitz = 2 * Math.max(...covariance.map((row) => row.reduce((sum, value) => sum + Math.abs(value), 0)));
@@ -163,7 +165,7 @@ export function minimumVariancePortfolio(
   symbols: string[],
   currentWeights: number[],
   covariance: number[][],
-  maxWeight = 1,
+  maxWeight: WeightCeiling = 1,
 ): MinimumVarianceResult | null {
   if (!symbols.length || symbols.length !== currentWeights.length || new Set(symbols).size !== symbols.length) return null;
   const current = projectToSimplex(currentWeights);
@@ -201,7 +203,7 @@ export function minimumVariancePortfolio(
   };
 }
 
-function frontierObjectiveWeights(covariance: number[][], meanReturns: number[], lambda: number, initial: number[], maxWeight: number): { weights: number[]; iterations: number } | null {
+function frontierObjectiveWeights(covariance: number[][], meanReturns: number[], lambda: number, initial: number[], maxWeight: WeightCeiling): { weights: number[]; iterations: number } | null {
   const n = covariance.length;
   let weights = projectToSimplex(initial,maxWeight);
   if (!weights) return null;
@@ -246,7 +248,7 @@ export function efficientFrontier(
   dailyReturns: number[][],
   annualizedCovariance: number[][],
   annualRiskFreeRate = 0,
-  maxWeight = 1,
+  maxWeight: WeightCeiling = 1,
 ): EfficientFrontierResult | null {
   const n = symbols.length;
   const observations = dailyReturns[0]?.length ?? 0;
@@ -271,7 +273,7 @@ export function efficientFrontier(
   const covarianceScale = Math.max(...covariance.flat().map(Math.abs));
   const returnScale = Math.max(...annualMeans.map(Math.abs), 1e-8);
   const lambdaScale = covarianceScale / returnScale;
-  const candidates: EfficientFrontierPoint[] = current.every(w=>w<=maxWeight) ? [minPoint,currentPoint] : [minPoint];
+  const candidates: EfficientFrontierPoint[] = current.every((w, i) => w <= (typeof maxWeight === 'number' ? maxWeight : maxWeight[i])) ? [minPoint,currentPoint] : [minPoint];
   let iterations = minResult.iterations;
   for (let index = 0; index <= 64; index++) {
     const lambda = index === 0 ? 0 : lambdaScale * 10 ** (-4 + index * (8 / 64));
