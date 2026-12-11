@@ -92,6 +92,12 @@ try {
       )
         errors.push(e.text());
     });
+    await page.route("**/*", route => {
+      const url = new URL(route.request().url());
+      if (url.origin !== new URL(base).origin) return route.abort();
+      if (url.pathname.startsWith("/api/")) return route.fulfill({ status: 503, json: { error: "Источник недоступен" } });
+      return route.continue();
+    });
     await page.route("**/api/history?*", (route) => {
       const query = new URL(route.request().url()).searchParams;
       const symbol = query.get("symbol");
@@ -176,11 +182,11 @@ try {
   assert.equal(await page.locator(".overview-contributor").count(), 3);
   assert((await page.locator(".overview-insights li").count()) <= 3);
   assert(
-    !/XIRR|MWR|Sortino|Current Holdings Historical Risk Proxy|Diversification Ratio/.test(
+    /XIRR/.test(
       await page.locator(".overview-page").innerText(),
     ),
   );
-  assert.equal(await page.locator(".overview-page .formula").count(), 0);
+  assert.equal(await page.locator(".portfolio-history").count(), 1);
   for (const width of [320, 375, 390, 430, 768, 1440]) {
     await page.setViewportSize({ width, height: 950 });
     await healthy(page, `Overview ${width}`);
@@ -232,12 +238,12 @@ try {
   }
   await page.getByRole("button", { name: "Аналитика", exact: true }).click();
   await page.getByRole("button", { name: "Атрибуция", exact: true }).click();
-  await page.getByRole("heading", { name: "Attribution Overview", exact: true }).waitFor();
+  await page.getByRole("heading", { name: "Атрибуция результата", exact: true }).waitFor();
   assert.equal(await page.locator(".attribution-table tbody tr").count(), 7);
   await page.getByRole("button", { name: "Сценарии", exact: true }).click();
   await page.getByRole("button", { name: "Stress Test", exact: true }).waitFor();
   await page.getByRole("button", { name: "Historical Replay", exact: true }).click();
-  await page.getByRole("heading", { name: "Current Holdings Historical Scenario Replay", exact: true }).waitFor();
+  await page.getByRole("heading", { name: "Сценарий для текущих позиций", exact: true }).waitFor();
   assert((await page.locator("body").innerText()).includes("не transaction-aware historical portfolio return"));
   await page.getByRole("button", { name: "What-if Portfolio", exact: true }).click();
   await page.getByRole("heading", { name: "Current vs Scenario", exact: true }).waitFor();
@@ -285,13 +291,11 @@ try {
   await page.locator(".holding-toggle").first().click();
   await page
     .locator(".holding-detail")
-    .getByRole("heading", { name: "Цена · AAPL", exact: true })
+    .getByRole("heading", { name: "Скорректированная цена · AAPL", exact: true })
     .waitFor();
   await page.getByRole("button", { name: "Аналитика", exact: true }).click();
-  await page
-    .getByRole("heading", { name: "Портфель под микроскопом", exact: true })
-    .waitFor();
   await page.getByRole("button", { name: "X-Ray", exact: true }).click();
+  await page.getByRole("heading", { name: "Портфель под микроскопом", exact: true }).waitFor();
   assert.equal(await page.locator(".data-quality-card").count(), 1);
   await page.getByRole("button", { name: "Риск", exact: true }).click();
   assert((await page.locator("body").innerText()).includes("Sortino"));
@@ -386,8 +390,8 @@ try {
 
   const planning = await open('planning');
   const pp = planning.page;
-  assert.deepEqual(await pp.locator('.site-nav button span').allTextContents(), ['Обзор','Портфель','План','Аналитика','Операции']);
-  await pp.getByRole('button',{name:'План',exact:true}).click();
+  assert.deepEqual(await pp.locator('.site-nav button span').allTextContents(), ['Обзор','Портфель','Аналитика','Компании','Рынок','Стратегия','Журнал']);
+  await pp.getByRole('button',{name:'Стратегия',exact:true}).click();
   for (const width of [320,375,390,430,768,1440]) {
     await pp.setViewportSize({width,height:950});
     for (const name of ['Цели и ребалансировка','Новый капитал','What-If','Advanced']) {
@@ -406,6 +410,7 @@ try {
   assert((await pp.locator('.planning-page').innerText()).includes('Остаток нового капитала'));
   assert(!(await pp.locator('.planning-page tbody').innerText()).includes('SELL'));
   await pp.getByRole('button',{name:'What-If',exact:true}).click();
+  await pp.getByRole('group',{name:'Risk Horizon',exact:true}).getByRole('button',{name:'20D',exact:true}).click();
   await pp.getByRole('button',{name:'Рассчитать сценарий',exact:true}).click();
   await pp.getByRole('heading',{name:'Влияние решения',exact:true}).waitFor();
   assert.equal(await pp.locator('.decision-table tbody tr').count(),9);

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-export function MarketCalendar({ symbols }: { symbols: string[] }) {
-  const [kind, setKind] = useState("fomc");
+export function MarketCalendar({ symbols, initialKind = "fomc" }: { symbols: string[]; initialKind?: "fomc" | "earnings" }) {
+  const [kind, setKind] = useState<string>(initialKind);
   const [symbol, setSymbol] = useState(symbols[0] ?? "");
   const [result, setResult] = useState<{
     key: string;

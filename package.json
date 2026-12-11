@@ -35,7 +35,9 @@
     "test:watch": "vitest",
     "typecheck": "tsc -b",
     "verify": "npm run typecheck && npm test && npm run lint && npm run e2e:auth:check && npm run build",
-    "e2e:overview": "node tests/browser/analytics.mjs"
+    "e2e:overview": "node tests/browser/analytics.mjs",
+    "e2e:magic:local": "bash tests/browser/stack/run.sh",
+    "e2e:navigation:local": "python tests/browser/navigation-local.py"
   },
   "type": "module",
   "version": "0.1.0"

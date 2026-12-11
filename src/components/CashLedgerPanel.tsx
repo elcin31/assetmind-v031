@@ -80,7 +80,7 @@ export function CashLedgerPanel({ snapshot, userId, onChanged, onError }: {
     <section className="card cash-ledger-card">
       <div className="section-heading"><div><h2>Cash ledger <span className="tag">{events.length}</span></h2><p className="caption">DEPOSIT/WITHDRAWAL — внешние cash flows. DIVIDEND/FEE остаются внутри счёта.</p></div><span className="tag">{snapshot.cashLedger?.complete ? 'Reconciled' : 'Incomplete'}</span></div>
       <div className="cash-form-grid">
-        <label>Тип<select className="input" value={kind} onChange={(e) => { setKind(e.target.value as CashEventKind); requestId.current = null; }}>{Object.entries(labels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+        <label>Тип операции<select aria-label="Тип операции" className="input" value={kind} onChange={(e) => { setKind(e.target.value as CashEventKind); requestId.current = null; }}>{Object.entries(labels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
         <label>Сумма<input className="input" type="number" min="0.01" step="any" value={amount} onChange={(e) => { setAmount(e.target.value); requestId.current = null; }} placeholder="0.00" /></label>
         {(kind==='DEPOSIT'||kind==='WITHDRAWAL')&&<label>Стоимость всего счёта перед потоком, USD <small>Из отчёта брокера, при наличии</small><input type="number" step="any" min="0" className="input" value={mark} onChange={e=>{setMark(e.target.value);requestId.current=null}}/></label>}
         <label>Тикер <span className="caption">опционально</span><input className="input" value={symbol} onChange={(e) => { setSymbol(e.target.value.toUpperCase()); requestId.current = null; }} placeholder="AAPL" /></label>

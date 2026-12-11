@@ -1,3 +1,6 @@
+import { AnalyticsChart } from '../components/AnalyticsChart';
+import { BenchmarkSelector } from '../components/BenchmarkSelector';
+import { MarketCalendar } from '../components/MarketCalendar';
 import { SectorTable } from '../components/SectorTable';
 import { useState, type ReactNode } from "react";
 import type { PortfolioSnapshot } from "../types";
@@ -160,6 +163,18 @@ export function OverviewPage({
       <SectorTable rows={s.valuation.complete?s.allocation.map(p=>({symbol:p.symbol,value:p.marketValue})):[]} currency={s.portfolio.base_currency} valuation title="Секторная структура"/>
       <PortfolioHistoryChart controller={c} currency={s.portfolio.base_currency} />
 
+      <section className="card overview-performance">
+        <div className="section-heading">
+          <h2>Портфель и рынок</h2>
+          <BenchmarkSelector value={c.benchmark} onChange={c.setBenchmark} />
+        </div>
+        <p>Доходность с начала выбранного периода. Начальное значение обоих индексов — 100.</p>
+        <AnalyticsChart label="Портфель и рынок" secondaryLabel={c.benchmark}
+          points={readouts.comparison.map(p => ({ date: p.date, value: p.portfolio, secondary: p.benchmark }))}
+          format={numeric} loading={c.loading}
+          reason={a.history.reason ?? a.performance.reason ?? "Для сравнения нужна непрерывная история портфеля и бенчмарка за один период."} />
+        <p>Разница доходностей за период <b>{pct(readouts.excessReturn)}</b></p>
+      </section>
       <section
         className="card overview-key-metrics"
         aria-label="Ключевые показатели"
@@ -333,6 +348,7 @@ export function OverviewPage({
           </ul>
         )}
       </section>
+      {s.positions.length > 0 && <MarketCalendar symbols={s.positions.map(p => p.symbol)} initialKind="earnings" />}
     </div>
   );
 }

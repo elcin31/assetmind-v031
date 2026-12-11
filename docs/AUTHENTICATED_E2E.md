@@ -1,4 +1,16 @@
-# Authenticated production E2E
+# Проверка входа и операций в AssetMind 3.0
+
+## Изолированный Magic Link
+
+После npm ci установите Docker Compose, Python Playwright и Chromium. Команда npm run e2e:magic:local создаёт одноразовый стек в отдельной сети Docker, генерирует локальный JWT и запускает Vite на 127.0.0.1. Для системного Chromium укажите BROWSER_EXECUTABLE. PostgreSQL доступен только контейнерам стека. HTTP-порты привязаны к loopback. Mailpit принимает письма на сгенерированный адрес в example.test. Секреты и ссылки входа не записываются в репозиторий.
+
+Тест регистрирует синтетического пользователя через локальный GoTrue для подготовки аккаунта. Для входа он нажимает кнопку отправки письма и открывает URL из почтового ящика. Затем проверяет восстановление сессии, сохранение тезиса, денежный остаток после операций и выход. По окончании удаляются только временные ресурсы этого запуска.
+
+## Размеры экрана и SQL
+
+Запустите локальный Vite на 127.0.0.1:4173 и выполните npm run e2e:navigation:local с установленными Playwright Chromium и WebKit. Фикстура имитирует недоступность рыночного провайдера. Команда bash tests/sql/migration-roundtrip.sh проверяет применение, откат, сохранность данных и повторное применение SQL в отдельном контейнере PostgreSQL 17.
+
+## Прежний парольный сценарий
 
 This is an opt-in browser test for the real AssetMind deployment. It must use a disposable account created only for E2E. Do not run it with a personal or investor-facing account.
 
